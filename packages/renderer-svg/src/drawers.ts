@@ -1,5 +1,7 @@
 import type { SolvedPrimitive } from '@aeckit/dac-json-solver';
 import { computeFilletedPolylinePath } from './polylinePath';
+import { escapeXml, resolveStrokeWidth, resolveFontSize, buildTypographyStyleAttr } from './svgUtils';
+import { drawArcText } from './arcText';
 
 export type ShapeDrawer = (
   shape: SolvedPrimitive,
@@ -14,7 +16,7 @@ export function drawLine(shape: SolvedPrimitive, scale: number, canvasHeight = 1
   const x2 = Number(shape.x2 ?? 0);
   const y2 = canvasHeight - Number(shape.y2 ?? 0);
   const strokeColor = shape.color || 'var(--cad-stroke)';
-  const strokeWidth = ((Number(shape.strokeWidth) || 2) / 72) / scale;
+  const strokeWidth = resolveStrokeWidth(shape.strokeWidth, scale, 2);
   const dashArray = shape.strokeDasharray ? `stroke-dasharray="${shape.strokeDasharray}"` : '';
 
   const hitTarget = `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="transparent" stroke-width="0.5" class="cad-hit-area" />`;
@@ -30,10 +32,11 @@ export function drawCircle(shape: SolvedPrimitive, scale: number, canvasHeight =
   const r = Number(shape.r ?? 0);
   const fillColor = shape.fill || 'none';
   const strokeColor = shape.color || 'var(--cad-stroke)';
-  const strokeWidth = ((Number(shape.strokeWidth) || 2) / 72) / scale;
+  const strokeWidth = resolveStrokeWidth(shape.strokeWidth, scale, 2);
+  const dashAttr = shape.strokeDasharray ? ` stroke-dasharray="${shape.strokeDasharray}"` : '';
 
   const hitTarget = `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="transparent" stroke-width="0.5" class="cad-hit-area" />`;
-  const visibleShape = `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${fillColor}" stroke="${strokeColor}" stroke-width="${strokeWidth}" />`;
+  const visibleShape = `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${fillColor}" stroke="${strokeColor}" stroke-width="${strokeWidth}"${dashAttr} />`;
   return `${hitTarget}\n${visibleShape}`;
 }
 
@@ -41,7 +44,7 @@ export function drawCircle(shape: SolvedPrimitive, scale: number, canvasHeight =
 export function drawPolyline(shape: SolvedPrimitive, scale: number, canvasHeight = 18): string {
   const points = (shape.points || []) as [number, number][];
   const strokeColor = shape.color || 'var(--cad-stroke)';
-  const strokeWidth = ((Number(shape.strokeWidth) || 2) / 72) / scale;
+  const strokeWidth = resolveStrokeWidth(shape.strokeWidth, scale, 2);
   const dashAttr = shape.strokeDasharray ? ` stroke-dasharray="${shape.strokeDasharray}"` : '';
   const isClosed = Boolean(shape.closed);
   const cornerRadius = Number(shape.cornerRadius || 0);
@@ -102,7 +105,7 @@ export function drawRectangle(shape: SolvedPrimitive, scale: number, canvasHeigh
   }
 
   const strokeColor = shape.color || 'var(--cad-stroke)';
-  const strokeWidth = ((Number(shape.strokeWidth) || 2) / 72) / scale;
+  const strokeWidth = resolveStrokeWidth(shape.strokeWidth, scale, 2);
 
   const rot = Number(shape.rotation || 0);
   const transform = rot ? ` transform="rotate(${-rot}, ${x}, ${canvasHeight - rawY})"` : '';
@@ -249,32 +252,26 @@ export function drawText(shape: SolvedPrimitive, scale: number, canvasHeight = 1
   const x = Number(shape.x ?? 0);
   const y = canvasHeight - Number(shape.y ?? 0);
   const text = String(shape.text ?? '');
-  
-  let parsedFontSize = 11;
-  if (typeof shape.fontSize === 'string' && shape.fontSize.includes('/')) {
-    const parts = shape.fontSize.split('/');
-    parsedFontSize = (Number(parts[0]) / Number(parts[1])) * 72;
-  } else if (shape.fontSize !== undefined) {
-    parsedFontSize = Number(shape.fontSize);
-  }
-  const fontSize = (parsedFontSize / 72) / scale;
-  
+  const fontSize = resolveFontSize(shape.fontSize, scale, 11);
   const color = shape.color || 'var(--cad-text)';
+  const textAnchorAttr = shape.textAnchor ? ` text-anchor="${escapeXml(String(shape.textAnchor))}"` : '';
+  const baseline = shape.dominantBaseline ? escapeXml(String(shape.dominantBaseline)) : 'auto';
+  const styleAttr = buildTypographyStyleAttr(shape);
 
   const lines = text.split(/\\n|\n/);
   const rot = Number(shape.rotation || 0);
   const transform = rot ? ` transform="rotate(${-rot}, ${x}, ${y})"` : '';
 
   if (lines.length <= 1) {
-    return `<text x="${x}" y="${y}" font-size="${fontSize}" fill="${color}" class="cad-text" dominant-baseline="auto"${transform}>${text}</text>`;
+    return `<text x="${x}" y="${y}" font-size="${fontSize}" fill="${color}" class="cad-text" dominant-baseline="${baseline}"${textAnchorAttr}${styleAttr}${transform}>${escapeXml(text)}</text>`;
   }
 
   const tspans = lines.map((line, index) => {
     const dy = index === 0 ? 0 : 1.2;
-    return `<tspan x="${x}" dy="${dy}em">${line}</tspan>`;
+    return `<tspan x="${x}" dy="${dy}em">${escapeXml(line)}</tspan>`;
   }).join('');
-  
-  return `<text x="${x}" y="${y}" font-size="${fontSize}" fill="${color}" class="cad-text" dominant-baseline="auto"${transform}>${tspans}</text>`;
+
+  return `<text x="${x}" y="${y}" font-size="${fontSize}" fill="${color}" class="cad-text" dominant-baseline="${baseline}"${textAnchorAttr}${styleAttr}${transform}>${tspans}</text>`;
 }
 
 
@@ -385,8 +382,10 @@ export const L1_REGISTRY: Record<string, ShapeDrawer> = {
   "CAD::Shape::Polyline": drawPolyline,
   "CAD::Annotation::Dimension": drawDimension,
   "CAD::Annotation::Text": drawText,
+  "CAD::Annotation::ArcText": drawArcText,
   "CAD::Annotation::Leader": drawLeader,
   "CAD::Annotation::Image": drawImage,
+  "CAD::Shape::Image": drawImage,
   
   // Strict Schema Aliases (PascalCase)
   "Line": drawLine,
@@ -395,6 +394,9 @@ export const L1_REGISTRY: Record<string, ShapeDrawer> = {
   "Polyline": drawPolyline,
   "Dimension": drawDimension,
   "Text": drawText,
+  "ArcText": drawArcText,
   "Leader": drawLeader,
   "Image": drawImage,
 };
+
+export { drawArcText };

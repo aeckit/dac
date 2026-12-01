@@ -57,6 +57,14 @@ export function computeBoundingBox(groups: SolvedGroup[]): BoundingBox {
         }
       } else if (shape.type === 'CAD::Annotation::Text' || shape.type === 'Text') {
         include(shape.x, shape.y);
+      } else if (shape.type === 'CAD::Annotation::ArcText' || shape.type === 'ArcText') {
+        const cx = Number(shape.cx ?? 0);
+        const cy = Number(shape.cy ?? 0);
+        const r = Number(shape.r ?? 0);
+        const fontPad = (Number(shape.fontSize ?? 11) / 72) * 0.75;
+        const extent = r + (isNaN(fontPad) ? 0.15 : fontPad);
+        include(cx - extent, cy - extent);
+        include(cx + extent, cy + extent);
       } else if (shape.type === 'CAD::Annotation::Leader' || shape.type === 'Leader') {
         include(shape.anchorX, shape.anchorY);
         include(shape.landingX, shape.landingY);
