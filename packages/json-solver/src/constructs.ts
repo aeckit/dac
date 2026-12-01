@@ -1,5 +1,7 @@
 import type { GeometryPrimitive, ConstructDocument } from './types';
-import { evaluateExpression } from './expressions';
+import { evaluateExpression, evaluateStringTemplate } from './expressions';
+import { expandPrimitive } from './expanders';
+import { rotatePrimitiveAround, translatePrimitive } from './transforms';
 
 export function resolveDocumentParameters(
   doc?: { parameters?: Record<string, any> } | null,
@@ -36,9 +38,12 @@ export function resolveConstructParameters(
 
   if (overrides) {
     for (const [key, val] of Object.entries(overrides)) {
-      const resolvedVal = evaluateExpression(val as any, globalParams);
-      resolvedParams[key] = resolvedVal;
       const paramDef = constructDoc.parameters?.[key];
+      const resolvedVal =
+        paramDef?.type === 'string'
+          ? evaluateStringTemplate(val, globalParams)
+          : evaluateExpression(val as any, globalParams);
+      resolvedParams[key] = resolvedVal;
       if (paramDef?.options) {
         const selectedOpt = paramDef.options.find((opt: any) => opt.value === resolvedVal);
         if (selectedOpt && selectedOpt.variables) {
@@ -54,106 +59,36 @@ export function resolveConstructParameters(
 }
 
 export function resolveConstructGeometry(
-  shape: GeometryPrimitive, 
-  constructDoc: ConstructDocument, 
+  shape: GeometryPrimitive,
+  constructDoc: ConstructDocument,
   globalParams: Record<string, any> = {}
 ): GeometryPrimitive[] {
   const s: any = shape;
   const resolvedParams = resolveConstructParameters(constructDoc, s.parameterOverrides, globalParams);
 
-  const refX = evaluateExpression(s.x || 0, globalParams);
-  const refY = evaluateExpression(s.y || 0, globalParams);
-  const refRot = evaluateExpression(s.rotation || 0, globalParams);
+  const refX = Number(evaluateExpression(s.x || 0, globalParams));
+  const refY = Number(evaluateExpression(s.y || 0, globalParams));
+  const refRot = Number(evaluateExpression(s.rotation || 0, globalParams));
 
   const results: GeometryPrimitive[] = [];
-  
+  let childAutoIndex = 0;
+
   for (const child of constructDoc.geometry) {
-    const cloned = JSON.parse(JSON.stringify(child));
-    
-    for (const key of Object.keys(cloned)) {
-      if (typeof cloned[key] === 'string' && cloned[key].includes('{parameters.')) {
-         cloned[key] = evaluateExpression(cloned[key], resolvedParams);
-      }
-    }
+    const { shapes: expandedChildren } = expandPrimitive(child, resolvedParams);
 
-    const points = [
-      ['x', 'y'],
-      ['x1', 'y1'],
-      ['x2', 'y2'],
-      ['cx', 'cy']
-    ];
-    
-    for (const [kx, ky] of points) {
-      if (cloned[kx] !== undefined && cloned[ky] !== undefined) {
-        const valX = evaluateExpression(cloned[kx], resolvedParams);
-        const valY = evaluateExpression(cloned[ky], resolvedParams);
-        if (refRot !== 0) {
-          const rad = refRot * Math.PI / 180;
-          const rx = valX * Math.cos(rad) - valY * Math.sin(rad);
-          const ry = valX * Math.sin(rad) + valY * Math.cos(rad);
-          cloned[kx] = rx + refX;
-          cloned[ky] = ry + refY;
-        } else {
-          cloned[kx] = valX + refX;
-          cloned[ky] = valY + refY;
-        }
-      } else if (cloned[kx] !== undefined) {
-        cloned[kx] = evaluateExpression(cloned[kx], resolvedParams) + refX;
-      } else if (cloned[ky] !== undefined) {
-        cloned[ky] = evaluateExpression(cloned[ky], resolvedParams) + refY;
-      }
-    }
+    for (const leaf of expandedChildren) {
+      const rotated = refRot !== 0 ? rotatePrimitiveAround(leaf, 0, 0, refRot, true) : leaf;
+      const transformed =
+        refX !== 0 || refY !== 0 ? translatePrimitive(rotated, refX, refY) : JSON.parse(JSON.stringify(rotated));
 
-    if (cloned.dx !== undefined && cloned.dy !== undefined) {
-      const valDX = evaluateExpression(cloned.dx, resolvedParams);
-      const valDY = evaluateExpression(cloned.dy, resolvedParams);
-      if (refRot !== 0) {
-        const rad = refRot * Math.PI / 180;
-        cloned.dx = valDX * Math.cos(rad) - valDY * Math.sin(rad);
-        cloned.dy = valDX * Math.sin(rad) + valDY * Math.cos(rad);
+      if (leaf.componentId) {
+        transformed.componentId = `${s.componentId || 'construct'}_${leaf.componentId}`;
       } else {
-        cloned.dx = valDX;
-        cloned.dy = valDY;
+        transformed.componentId = `${s.componentId || 'construct'}_${childAutoIndex++}`;
       }
-    } else if (cloned.dx !== undefined) {
-      cloned.dx = evaluateExpression(cloned.dx, resolvedParams);
-    } else if (cloned.dy !== undefined) {
-      cloned.dy = evaluateExpression(cloned.dy, resolvedParams);
-    }
-    
-    if (cloned.width !== undefined) cloned.width = evaluateExpression(cloned.width, resolvedParams);
-    if (cloned.height !== undefined) cloned.height = evaluateExpression(cloned.height, resolvedParams);
-    if (cloned.r !== undefined) cloned.r = evaluateExpression(cloned.r, resolvedParams);
-    if (cloned.cornerRadius !== undefined) cloned.cornerRadius = evaluateExpression(cloned.cornerRadius, resolvedParams);
-    if (cloned.fontSize !== undefined) cloned.fontSize = evaluateExpression(cloned.fontSize, resolvedParams);
-    
-    if (Array.isArray(cloned.points)) {
-      cloned.points = cloned.points.map((pt: any) => {
-        const valX = evaluateExpression(pt[0], resolvedParams);
-        const valY = evaluateExpression(pt[1], resolvedParams);
-        if (refRot !== 0) {
-          const rad = refRot * Math.PI / 180;
-          const rx = valX * Math.cos(rad) - valY * Math.sin(rad);
-          const ry = valX * Math.sin(rad) + valY * Math.cos(rad);
-          return [rx + refX, ry + refY];
-        } else {
-          return [valX + refX, valY + refY];
-        }
-      });
-      if (cloned.rotation !== undefined) {
-        cloned.rotation = evaluateExpression(cloned.rotation, resolvedParams);
-      }
-    } else if (refRot !== 0) {
-      cloned.rotation = (evaluateExpression(cloned.rotation || 0, resolvedParams)) + refRot;
-    }
 
-    if (child.componentId) {
-      cloned.componentId = `${s.componentId || 'construct'}_${child.componentId}`;
-    } else {
-      cloned.componentId = `${s.componentId || 'construct'}_${Math.random().toString(36).substring(2, 7)}`;
+      results.push(transformed);
     }
-
-    results.push(cloned);
   }
 
   return results;
@@ -163,4 +98,3 @@ export function resolveConstructGeometry(
  * @deprecated Use `resolveConstructGeometry` instead.
  */
 export const explodeConstruct = resolveConstructGeometry;
-

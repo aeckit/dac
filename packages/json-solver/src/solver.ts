@@ -11,12 +11,14 @@ import type {
   SolvedViewport
 } from './types';
 import { evaluateExpression } from './expressions';
+import { evaluatePrimitive } from './evaluatePrimitive';
 import { resolveScaleMultiplier } from './scale';
 import { resolveConstructGeometry, resolveDocumentParameters } from './constructs';
+import { isExpandableType, expandPrimitive } from './expanders';
 import { getPaperDimensions } from './paper';
-import { 
-  RectangleSchema, LineSchema, CircleSchema, PolylineSchema, TextSchema, 
-  DimensionSchema, LeaderSchema, ImageSchema, ConstructReferenceSchema 
+import {
+  RectangleSchema, LineSchema, CircleSchema, PolylineSchema, TextSchema, ArcTextSchema,
+  DimensionSchema, LeaderSchema, ImageSchema, ConstructReferenceSchema
 } from '@aeckit/dac-schema';
 
 /**
@@ -71,7 +73,7 @@ export function solveDocumentGeometry(
             }
 
             try {
-              const solved = evaluatePrimitive(childShape, resolvedParams, scaleMultiplier, canvasHeight);
+              const solved = evaluatePrimitive(childShape, resolvedParams);
               groups[cid].shapes.push(solved);
             } catch (err) {
               console.warn('Skipped malformed construct child in solver:', err);
@@ -91,7 +93,36 @@ export function solveDocumentGeometry(
       const cid: string = String(shape.componentId || `shape_${autoIndex++}`);
       const ctype: string = shape.type ? String(shape.type.split('::').pop() || 'Shape') : 'Unknown';
 
-      const solved = evaluatePrimitive(shape, resolvedParams, scaleMultiplier, canvasHeight);
+      if (isExpandableType(shape.type)) {
+        const { shapes: expandedShapes, warnings: expandWarnings } = expandPrimitive(shape, resolvedParams);
+        shapeWarnings.push(...expandWarnings);
+
+        if (!groups[cid]) groups[cid] = { type: ctype, shapes: [], warnings: [] };
+
+        for (const leaf of expandedShapes) {
+          if (leaf.type === 'ConstructReference' && constructResolver) {
+            const constructDoc = constructResolver((leaf as any).constructId!);
+            if (constructDoc) {
+              const resolvedChildren = resolveConstructGeometry(leaf, constructDoc, resolvedParams);
+              for (const childShape of resolvedChildren) {
+                const solvedChild = evaluatePrimitive(childShape, resolvedParams);
+                groups[cid].shapes.push(solvedChild);
+              }
+            }
+            continue;
+          }
+
+          const leafType = leaf.type ? String(leaf.type.split('::').pop() || 'Shape') : 'Unknown';
+          const solved = evaluatePrimitive(leaf, resolvedParams);
+          shapeWarnings.push(...validateSolvedPrimitive(solved, leafType));
+          groups[cid].shapes.push(solved);
+        }
+
+        groups[cid].warnings.push(...shapeWarnings.map(w => ({ ...w, componentId: cid })));
+        continue;
+      }
+
+      const solved = evaluatePrimitive(shape, resolvedParams);
       const validationWarnings = validateSolvedPrimitive(solved, ctype);
       shapeWarnings.push(...validationWarnings);
 
@@ -124,6 +155,7 @@ function validateSolvedPrimitive(
     case 'Circle': validationResult = CircleSchema.safeParse(solved); break;
     case 'Polyline': validationResult = PolylineSchema.safeParse(solved); break;
     case 'Text': validationResult = TextSchema.safeParse(solved); break;
+    case 'ArcText': validationResult = ArcTextSchema.safeParse(solved); break;
     case 'Dimension': validationResult = DimensionSchema.safeParse(solved); break;
     case 'Leader': validationResult = LeaderSchema.safeParse(solved); break;
     case 'Image': validationResult = ImageSchema.safeParse(solved); break;
@@ -134,70 +166,6 @@ function validateSolvedPrimitive(
     }));
   }
   return [];
-}
-
-/**
- * Solves a single GeometryPrimitive with expressions evaluated down to hard numbers.
- */
-function evaluatePrimitive(
-  shape: GeometryPrimitive,
-  params: Record<string, any>,
-  scaleMultiplier: number,
-  canvasHeight: number
-): SolvedPrimitive {
-  const s: any = shape;
-  const result: any = {
-    ...s,
-    type: s.type,
-    componentId: s.componentId
-  };
-
-  // Normalize 'auto' keywords so downstream renderers can apply their own environment defaults
-  if (result.color === 'auto') result.color = '';
-  if (result.fill === 'auto') result.fill = '';
-
-  if (s.x !== undefined) result.x = evaluateExpression(s.x, params);
-  if (s.y !== undefined) result.y = evaluateExpression(s.y, params);
-  if (Array.isArray(s.points)) {
-    result.points = s.points.map((pt: any) => [
-      evaluateExpression(pt[0], params),
-      evaluateExpression(pt[1], params)
-    ]);
-  }
-  if (s.closed !== undefined) {
-    result.closed = typeof s.closed === 'boolean' ? s.closed : evaluateExpression(s.closed, params);
-  }
-  if (s.cornerRadius !== undefined) {
-    result.cornerRadius = evaluateExpression(s.cornerRadius, params);
-  }
-  if (s.x1 !== undefined) result.x1 = evaluateExpression(s.x1, params);
-  if (s.y1 !== undefined) result.y1 = evaluateExpression(s.y1, params);
-  if (s.x2 !== undefined) result.x2 = evaluateExpression(s.x2, params);
-  if (s.y2 !== undefined) result.y2 = evaluateExpression(s.y2, params);
-  if (s.cx !== undefined) result.cx = evaluateExpression(s.cx, params);
-  if (s.cy !== undefined) result.cy = evaluateExpression(s.cy, params);
-  if (s.r !== undefined) result.r = evaluateExpression(s.r, params);
-  if (s.width !== undefined) result.width = evaluateExpression(s.width, params);
-  if (s.height !== undefined) result.height = evaluateExpression(s.height, params);
-  if (s.dx !== undefined) result.dx = evaluateExpression(s.dx, params);
-  if (s.dy !== undefined) result.dy = evaluateExpression(s.dy, params);
-  if (s.shoulderLength !== undefined) result.shoulderLength = evaluateExpression(s.shoulderLength, params);
-  if (s.text !== undefined) result.text = s.text === '' ? '' : String(evaluateExpression(s.text, params));
-  if (s.textOverride !== undefined) result.textOverride = s.textOverride === '' ? '' : String(evaluateExpression(s.textOverride, params));
-  if (s.prefix !== undefined) result.prefix = s.prefix === '' ? '' : String(evaluateExpression(s.prefix, params));
-  if (s.suffix !== undefined) result.suffix = s.suffix === '' ? '' : String(evaluateExpression(s.suffix, params));
-  if (s.secondaryText !== undefined) result.secondaryText = s.secondaryText === '' ? '' : String(evaluateExpression(s.secondaryText, params));
-  if (s.textPosition !== undefined) result.textPosition = evaluateExpression(s.textPosition, params);
-  if (s.format !== undefined) result.format = s.format === '' ? '' : String(evaluateExpression(s.format, params));
-  if (s.fontSize !== undefined) result.fontSize = evaluateExpression(s.fontSize, params);
-  if (s.rotation !== undefined) result.rotation = evaluateExpression(s.rotation, params);
-  if (s.offset !== undefined) result.offset = evaluateExpression(s.offset, params);
-  if (s.cropX !== undefined) result.cropX = evaluateExpression(s.cropX, params);
-  if (s.cropY !== undefined) result.cropY = evaluateExpression(s.cropY, params);
-  if (s.imgWidth !== undefined) result.imgWidth = evaluateExpression(s.imgWidth, params);
-  if (s.imgHeight !== undefined) result.imgHeight = evaluateExpression(s.imgHeight, params);
-
-  return result as SolvedPrimitive;
 }
 
 /**
