@@ -1,13 +1,12 @@
 import { z } from 'zod';
-
-const BaseShapeSchema = z.object({
-  componentId: z.string().optional(),
-  visible: z.any().optional(),
-  color: z.string().optional(),
-  strokeWidth: z.union([z.number(), z.string()]).optional(),
-  strokeDasharray: z.string().optional(),
-  rotation: z.union([z.number(), z.string()]).optional(),
-}).strict();
+import {
+  BaseShapeSchema,
+  NumOrExprSchema,
+  TextAnchorSchema,
+  DominantBaselineSchema,
+  ArcTextDirectionSchema,
+  type BaseShape,
+} from './baseShape';
 
 export const RectangleSchema = BaseShapeSchema.extend({
   type: z.union([z.literal('CAD::Shape::Rectangle'), z.literal('Rectangle')]),
@@ -35,12 +34,46 @@ export const CircleSchema = BaseShapeSchema.extend({
   fill: z.string().optional(),
 }).strict();
 
+export const PolygonSchema = BaseShapeSchema.extend({
+  type: z.union([z.literal('CAD::Shape::Polygon'), z.literal('Polygon')]),
+  cx: NumOrExprSchema.optional(),
+  cy: NumOrExprSchema.optional(),
+  r: NumOrExprSchema,
+  sides: NumOrExprSchema.optional(),
+  innerRadius: NumOrExprSchema.optional(),
+  fill: z.string().optional(),
+  hatch: z.string().optional(),
+  cornerRadius: NumOrExprSchema.optional(),
+}).strict();
+
 export const TextSchema = BaseShapeSchema.extend({
   type: z.union([z.literal('CAD::Annotation::Text'), z.literal('Text')]),
   x: z.number().default(0),
   y: z.number().default(0),
   text: z.string().default('Text'),
-  fontSize: z.union([z.number(), z.string()]).optional(),
+  fontSize: NumOrExprSchema.optional(),
+  textAnchor: TextAnchorSchema.optional(),
+  dominantBaseline: DominantBaselineSchema.optional(),
+  fontFamily: z.string().optional(),
+  fontWeight: NumOrExprSchema.optional(),
+  letterSpacing: NumOrExprSchema.optional(),
+}).strict();
+
+export const ArcTextSchema = BaseShapeSchema.extend({
+  type: z.union([z.literal('CAD::Annotation::ArcText'), z.literal('ArcText')]),
+  cx: NumOrExprSchema.optional(),
+  cy: NumOrExprSchema.optional(),
+  r: NumOrExprSchema,
+  text: z.string().default(''),
+  centerAngle: NumOrExprSchema.optional(),
+  spanAngle: NumOrExprSchema.optional(),
+  direction: ArcTextDirectionSchema.optional(),
+  fontSize: NumOrExprSchema.optional(),
+  dominantBaseline: DominantBaselineSchema.optional(),
+  fontFamily: z.string().optional(),
+  fontWeight: NumOrExprSchema.optional(),
+  letterSpacing: NumOrExprSchema.optional(),
+  textLength: NumOrExprSchema.optional(),
 }).strict();
 
 export const DimensionSchema = BaseShapeSchema.extend({
@@ -49,7 +82,7 @@ export const DimensionSchema = BaseShapeSchema.extend({
   y1: z.number().default(0),
   x2: z.number().default(10),
   y2: z.number().default(0),
-  offset: z.union([z.number(), z.string()]).default(20),
+  offset: NumOrExprSchema.default(20),
   text: z.string().optional(),
   textOverride: z.string().optional(),
   prefix: z.string().optional(),
@@ -57,7 +90,7 @@ export const DimensionSchema = BaseShapeSchema.extend({
   secondaryText: z.string().optional(),
   textPosition: z.union([z.literal('above'), z.literal('below')]).default('above').optional(),
   format: z.union([z.literal('decimal'), z.literal('architectural')]).optional(),
-  fontSize: z.union([z.number(), z.string()]).default(11).optional(),
+  fontSize: NumOrExprSchema.default(11).optional(),
 }).strict();
 
 export const LeaderSchema = BaseShapeSchema.extend({
@@ -67,10 +100,10 @@ export const LeaderSchema = BaseShapeSchema.extend({
   dx: z.number().default(0.75),
   dy: z.number().default(0.5),
   shoulderLength: z.number().default(0.25).optional(),
-  strokeWidth: z.union([z.number(), z.string()]).default(1.5).optional(),
+  strokeWidth: NumOrExprSchema.default(1.5).optional(),
   strokeDasharray: z.string().default('none').optional(),
   color: z.string().default('auto').optional(),
-  fontSize: z.union([z.number(), z.string()]).default(11).optional(),
+  fontSize: NumOrExprSchema.default(11).optional(),
   text: z.string().default('Note'),
 }).strict();
 
@@ -90,17 +123,17 @@ export const ImageSchema = BaseShapeSchema.extend({
 
 export const PolylineSchema = BaseShapeSchema.extend({
   type: z.union([z.literal('CAD::Shape::Polyline'), z.literal('Polyline')]),
-  points: z.array(z.tuple([z.union([z.number(), z.string()]), z.union([z.number(), z.string()])])).min(2),
+  points: z.array(z.tuple([NumOrExprSchema, NumOrExprSchema])).min(2),
   closed: z.boolean().default(false).optional(),
-  cornerRadius: z.union([z.number(), z.string()]).optional(),
+  cornerRadius: NumOrExprSchema.optional(),
   fill: z.string().optional(),
   hatch: z.string().optional(),
 }).strict();
 
 export const ConstructReferenceSchema = BaseShapeSchema.extend({
   type: z.literal('ConstructReference'),
-  x: z.union([z.number(), z.string()]).default(0),
-  y: z.union([z.number(), z.string()]).default(0),
+  x: NumOrExprSchema.default(0),
+  y: NumOrExprSchema.default(0),
   constructId: z.string().optional(),
   parameterOverrides: z.record(z.any()).optional(),
 }).strict();
@@ -110,28 +143,78 @@ const AnyOtherSchema = z.object({
 }).passthrough();
 
 export type PolylinePrimitive = z.infer<typeof PolylineSchema>;
+export type PolygonPrimitive = z.infer<typeof PolygonSchema>;
+export type ArcTextPrimitive = z.infer<typeof ArcTextSchema>;
 
-export type GeometryPrimitive = 
+export interface LinearArrayPrimitive extends BaseShape {
+  type: 'CAD::Array::Linear' | 'LinearArray';
+  count: number | string;
+  dx?: number | string;
+  dy?: number | string;
+  items: GeometryPrimitive[];
+}
+
+export interface PolarArrayPrimitive extends BaseShape {
+  type: 'CAD::Array::Polar' | 'PolarArray';
+  cx?: number | string;
+  cy?: number | string;
+  count: number | string;
+  startAngle?: number | string;
+  sweepAngle?: number | string;
+  includeEnd?: boolean;
+  rotateItems?: boolean;
+  items: GeometryPrimitive[];
+}
+
+export type GeometryPrimitive =
   | z.infer<typeof RectangleSchema>
   | z.infer<typeof LineSchema>
   | z.infer<typeof CircleSchema>
-  | z.infer<typeof PolylineSchema>
+  | PolygonPrimitive
+  | PolylinePrimitive
   | z.infer<typeof TextSchema>
+  | ArcTextPrimitive
   | z.infer<typeof DimensionSchema>
   | z.infer<typeof LeaderSchema>
   | z.infer<typeof ImageSchema>
   | z.infer<typeof ConstructReferenceSchema>
+  | LinearArrayPrimitive
+  | PolarArrayPrimitive
   | z.infer<typeof AnyOtherSchema>;
+
+export const LinearArraySchema: z.ZodType<LinearArrayPrimitive> = BaseShapeSchema.extend({
+  type: z.union([z.literal('CAD::Array::Linear'), z.literal('LinearArray')]),
+  count: NumOrExprSchema,
+  dx: NumOrExprSchema.optional(),
+  dy: NumOrExprSchema.optional(),
+  items: z.array(z.lazy(() => GeometryPrimitiveSchema)).min(1),
+}).strict();
+
+export const PolarArraySchema: z.ZodType<PolarArrayPrimitive> = BaseShapeSchema.extend({
+  type: z.union([z.literal('CAD::Array::Polar'), z.literal('PolarArray')]),
+  cx: NumOrExprSchema.optional(),
+  cy: NumOrExprSchema.optional(),
+  count: NumOrExprSchema,
+  startAngle: NumOrExprSchema.optional(),
+  sweepAngle: NumOrExprSchema.optional(),
+  includeEnd: z.boolean().optional(),
+  rotateItems: z.boolean().optional(),
+  items: z.array(z.lazy(() => GeometryPrimitiveSchema)).min(1),
+}).strict();
 
 export const GeometryPrimitiveSchema: z.ZodType<GeometryPrimitive> = z.union([
   RectangleSchema,
   LineSchema,
   CircleSchema,
+  PolygonSchema,
   PolylineSchema,
   TextSchema,
+  ArcTextSchema,
   DimensionSchema,
   LeaderSchema,
   ImageSchema,
   ConstructReferenceSchema,
-  AnyOtherSchema // Fallback for unsupported types to prevent schema crash on load
+  LinearArraySchema,
+  PolarArraySchema,
+  AnyOtherSchema, // Fallback for unsupported types to prevent schema crash on load
 ]);

@@ -1,3 +1,4 @@
+export * from './baseShape';
 export * from './parameters';
 export * from './primitives';
 export * from './viewport';
