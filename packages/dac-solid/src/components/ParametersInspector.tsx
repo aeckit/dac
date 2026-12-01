@@ -1,82 +1,119 @@
-import { For, Show } from 'solid-js';
+import { For, Show, createTrackedEffect } from 'solid-js';
 import { inspectorStyles } from './inspectorStyles';
+
+function ParameterFieldRow(props: {
+  paramKey: string;
+  param: () => any;
+  value: () => any;
+  onUpdate: (nextValue: any) => void;
+}) {
+  const label = () => props.param()?.label || props.paramKey;
+  const options = () => props.param()?.options;
+  const isBool = () => props.param()?.type === 'boolean' || typeof props.param()?.default === 'boolean';
+  const isNum = () => props.param()?.type === 'number' || typeof props.param()?.default === 'number';
+
+  let inputRef!: HTMLInputElement;
+
+  createTrackedEffect(() => {
+    const v = props.value();
+    if (inputRef && document.activeElement !== inputRef) {
+      inputRef.value = v !== undefined && v !== null ? String(v) : '';
+    }
+  });
+
+  return (
+    <div style={{ 'margin-bottom': '12px' }}>
+      <label style={inspectorStyles.label}>{label()}</label>
+      {options() && options().length > 0 ? (
+        <select
+          value={String(props.value() ?? '')}
+          onChange={(e) => props.onUpdate(e.currentTarget.value)}
+          style={inspectorStyles.input}
+        >
+          <For each={options()}>
+            {(opt: any) => (
+              <option value={opt.value}>{opt.label || opt.value}</option>
+            )}
+          </For>
+        </select>
+      ) : isBool() ? (
+        <input
+          type="checkbox"
+          checked={Boolean(props.value())}
+          onChange={(e) => props.onUpdate(e.currentTarget.checked)}
+        />
+      ) : (
+        <input
+          ref={inputRef}
+          type="text"
+          inputmode={isNum() ? 'decimal' : undefined}
+          onInput={(e) => {
+            const raw = e.currentTarget.value;
+            if (isNum() && !raw.includes('{parameters.')) {
+              if (raw === '' || raw === '-' || raw === '.' || raw.endsWith('.')) {
+                return;
+              }
+              const parsed = parseFloat(raw);
+              if (!isNaN(parsed)) {
+                props.onUpdate(parsed);
+              }
+            } else {
+              props.onUpdate(raw);
+            }
+          }}
+          onChange={(e) => {
+            if (isNum() && !e.currentTarget.value.includes('{parameters.')) {
+              const parsed = parseFloat(e.currentTarget.value);
+              const fallback = props.param()?.default ?? 0;
+              const finalVal = isNaN(parsed) ? fallback : parsed;
+              e.currentTarget.value = String(finalVal);
+              props.onUpdate(finalVal);
+            }
+          }}
+          onBlur={() => {
+            if (inputRef) {
+              const v = props.value();
+              inputRef.value = v !== undefined && v !== null ? String(v) : '';
+            }
+          }}
+          style={inspectorStyles.input}
+        />
+      )}
+    </div>
+  );
+}
 
 export function DocumentParametersInspector(props: {
   parameters: () => Record<string, any> | undefined;
   builder: () => any;
 }) {
-  const paramEntries = () => Object.entries(props.parameters() || {});
+  const paramKeys = () => Object.keys(props.parameters() || {});
 
   return (
-    <Show when={paramEntries().length > 0}>
-      <div style={{ "margin-top": '16px', "border-top": '1px solid var(--app-border, #475569)', "padding-top": '12px' }}>
-        <p style={inspectorStyles.sectionTitle}>
-          Parameters
-        </p>
-        <For each={paramEntries()}>
-          {([key, param]) => {
-            const label = param.label || key;
+    <Show when={paramKeys().length > 0}>
+      <div style={{ 'margin-top': '16px', 'border-top': '1px solid var(--app-border, #475569)', 'padding-top': '12px' }}>
+        <p style={inspectorStyles.sectionTitle}>Parameters</p>
+        <For each={paramKeys()}>
+          {(key) => {
+            const param = () => props.parameters()?.[key];
             const currentValue = () => {
-              const currentParam = props.parameters()?.[key];
+              const currentParam = param();
               return currentParam?.value !== undefined ? currentParam?.value : currentParam?.default;
             };
-            const options = param.options;
 
             return (
-              <div style={{ "margin-bottom": '12px' }}>
-                <label style={inspectorStyles.label}>
-                  {label}
-                </label>
-                {options && options.length > 0 ? (
-                  <select
-                    value={String(currentValue() ?? '')}
-                    onChange={(e) => {
-                      const val = e.currentTarget.value;
-                      props.builder().mutateDocument((d: any) => {
-                        if (!d.parameters) d.parameters = {};
-                        if (!d.parameters[key]) d.parameters[key] = {};
-                        d.parameters[key].value = val;
-                      });
-                    }}
-                    style={inspectorStyles.input}
-                  >
-                    <For each={options}>
-                      {(opt: any) => (
-                        <option value={opt.value}>
-                          {opt.label || opt.value}
-                        </option>
-                      )}
-                    </For>
-                  </select>
-                ) : param.type === 'boolean' || typeof param.default === 'boolean' ? (
-                  <input
-                    type="checkbox"
-                    checked={Boolean(currentValue())}
-                    onChange={(e) => {
-                      const checked = e.currentTarget.checked;
-                      props.builder().mutateDocument((d: any) => {
-                        if (!d.parameters) d.parameters = {};
-                        if (!d.parameters[key]) d.parameters[key] = {};
-                        d.parameters[key].value = checked;
-                      });
-                    }}
-                  />
-                ) : (
-                  <input
-                    type="text"
-                    value={String(currentValue() ?? '')}
-                    onChange={(e) => {
-                      const val = e.currentTarget.value;
-                      props.builder().mutateDocument((d: any) => {
-                        if (!d.parameters) d.parameters = {};
-                        if (!d.parameters[key]) d.parameters[key] = {};
-                        d.parameters[key].value = val;
-                      });
-                    }}
-                    style={inspectorStyles.input}
-                  />
-                )}
-              </div>
+              <ParameterFieldRow
+                paramKey={key}
+                param={param}
+                value={currentValue}
+                onUpdate={(val) => {
+                  props.builder().mutateDocument((d: any) => {
+                    if (!d.parameters) d.parameters = {};
+                    if (!d.parameters[key]) d.parameters[key] = {};
+                    d.parameters[key].value = val;
+                  });
+                }}
+              />
             );
           }}
         </For>
@@ -97,92 +134,44 @@ export function ConstructReferenceInspector(props: {
     return props.nestedDocs?.()?.get(s.constructId) || null;
   };
 
-  const constructParams = () => {
+  const paramKeys = () => {
     const cDoc = constructDoc();
-    return cDoc?.parameters ? Object.entries(cDoc.parameters) : [];
+    return cDoc?.parameters ? Object.keys(cDoc.parameters) : [];
   };
 
   return (
-    <Show when={constructParams().length > 0}>
-      <div style={{ "margin-top": '16px', "border-top": '1px solid var(--app-border, #475569)', "padding-top": '12px' }}>
-        <p style={inspectorStyles.sectionTitle}>
-          Construct Parameters
-        </p>
-        <p style={{ "font-family": inspectorStyles.sectionTitle["font-family"], "font-size": '10px', color: 'var(--app-text-muted, #94a3b8)', "margin-bottom": '12px' }}>
+    <Show when={paramKeys().length > 0}>
+      <div style={{ 'margin-top': '16px', 'border-top': '1px solid var(--app-border, #475569)', 'padding-top': '12px' }}>
+        <p style={inspectorStyles.sectionTitle}>Construct Parameters</p>
+        <p style={{ 'font-family': inspectorStyles.sectionTitle['font-family'], 'font-size': '10px', color: 'var(--app-text-muted, #94a3b8)', 'margin-bottom': '12px' }}>
           Reference: {props.shape()?.constructId}
         </p>
 
-        <For each={constructParams()}>
-          {([key, param]: [string, any]) => {
-            const label = param.label || key;
+        <For each={paramKeys()}>
+          {(key) => {
+            const param = () => constructDoc()?.parameters?.[key];
             const currentValue = () => {
               const overrides = props.shape()?.parameterOverrides;
               if (overrides && overrides[key] !== undefined) return overrides[key];
-              return param.value !== undefined ? param.value : param.default;
+              const p = param();
+              return p?.value !== undefined ? p.value : p?.default;
             };
-            const options = param.options;
 
             return (
-              <div style={{ "margin-bottom": '12px' }}>
-                <label style={inspectorStyles.label}>
-                  {label}
-                </label>
-                {options && options.length > 0 ? (
-                  <select
-                    value={String(currentValue() ?? '')}
-                    onChange={(e) => {
-                      const val = e.currentTarget.value;
-                      const currentOverrides = props.shape()?.parameterOverrides || {};
-                      props.updateShape(props.currentId, {
-                        parameterOverrides: {
-                          ...currentOverrides,
-                          [key]: val
-                        }
-                      });
-                    }}
-                    style={inspectorStyles.input}
-                  >
-                    <For each={options}>
-                      {(opt: any) => (
-                        <option value={opt.value}>
-                          {opt.label || opt.value}
-                        </option>
-                      )}
-                    </For>
-                  </select>
-                ) : param.type === 'boolean' || typeof param.default === 'boolean' ? (
-                  <input
-                    type="checkbox"
-                    checked={Boolean(currentValue())}
-                    onChange={(e) => {
-                      const checked = e.currentTarget.checked;
-                      const currentOverrides = props.shape()?.parameterOverrides || {};
-                      props.updateShape(props.currentId, {
-                        parameterOverrides: {
-                          ...currentOverrides,
-                          [key]: checked
-                        }
-                      });
-                    }}
-                  />
-                ) : (
-                  <input
-                    type="text"
-                    value={String(currentValue() ?? '')}
-                    onChange={(e) => {
-                      const val = e.currentTarget.value;
-                      const currentOverrides = props.shape()?.parameterOverrides || {};
-                      props.updateShape(props.currentId, {
-                        parameterOverrides: {
-                          ...currentOverrides,
-                          [key]: val
-                        }
-                      });
-                    }}
-                    style={inspectorStyles.input}
-                  />
-                )}
-              </div>
+              <ParameterFieldRow
+                paramKey={key}
+                param={param}
+                value={currentValue}
+                onUpdate={(val) => {
+                  const currentOverrides = props.shape()?.parameterOverrides || {};
+                  props.updateShape(props.currentId, {
+                    parameterOverrides: {
+                      ...currentOverrides,
+                      [key]: val,
+                    },
+                  });
+                }}
+              />
             );
           }}
         </For>
