@@ -1,0 +1,203 @@
+{
+  "type": "CAD::Construct",
+  "version": "1.0",
+  "metadata": {
+    "id": "us-pe-stamp-dc",
+    "title": "Washington D.C. PE License Stamp",
+    "category": "License Stamps",
+    "tags": [
+      "stamp",
+      "seal",
+      "pe",
+      "washington-dc",
+      "district-of-columbia",
+      "title-block"
+    ],
+    "description": "Parametric District of Columbia Professional Engineer (PE) seal at 1:1 physical inches with configurable diameter, engineer name, license number, and typography sizes.",
+    "notes": [
+      "Origin (0, 0) is located at the center of the circular seal at 1:1 physical inches (default 1.75\" diameter).",
+      "Demonstrates CAD::Annotation::ArcText, CAD::Shape::Polygon (5-point stars), CAD::Array::Polar (upright mirrored stars), and CAD::Array::Linear (license rule lines).",
+      "Always verify final seal dimensions and wording against current District of Columbia Board of Professional Engineering requirements before use on official submittals."
+    ]
+  },
+  "scale": "1:1",
+  "parameters": {
+    "diameter": {
+      "type": "number",
+      "default": 1.75,
+      "value": 1.75,
+      "min": 1.5,
+      "max": 2.0,
+      "step": 0.125,
+      "label": "Stamp Diameter (in)"
+    },
+    "name": {
+      "type": "string",
+      "default": "JOHN M. DOE",
+      "value": "JOHN M. DOE",
+      "label": "Engineer Name"
+    },
+    "licenseNumber": {
+      "type": "string",
+      "default": "PE000000",
+      "value": "PE000000",
+      "label": "License Number"
+    },
+    "nameFontSize": {
+      "type": "number",
+      "default": 10.5,
+      "value": 10.5,
+      "min": 6,
+      "max": 16,
+      "step": 0.5,
+      "label": "Name Font Size (pt)"
+    },
+    "licenseFontSize": {
+      "type": "number",
+      "default": 10.5,
+      "value": 10.5,
+      "min": 6,
+      "max": 16,
+      "step": 0.5,
+      "label": "License Font Size (pt)"
+    }
+  },
+  "geometry": [
+    {
+      "componentId": "outer_ring",
+      "type": "CAD::Shape::Circle",
+      "cx": 0,
+      "cy": 0,
+      "r": "{parameters.diameter} / 2",
+      "color": "auto",
+      "strokeWidth": 2.0
+    },
+    {
+      "componentId": "inner_ring",
+      "type": "CAD::Shape::Circle",
+      "cx": 0,
+      "cy": 0,
+      "r": "{parameters.diameter} * 0.36",
+      "color": "auto",
+      "strokeWidth": 1.5
+    },
+    {
+      "componentId": "outer_text_top",
+      "type": "CAD::Annotation::ArcText",
+      "cx": 0,
+      "cy": 0,
+      "r": "{parameters.diameter} * 0.43",
+      "text": "DISTRICT OF COLUMBIA",
+      "centerAngle": 90,
+      "spanAngle": 165,
+      "direction": "cw",
+      "fontSize": "{parameters.diameter} * 6.8",
+      "dominantBaseline": "central",
+      "fontFamily": "'Arial Narrow', 'Helvetica Neue', 'Liberation Sans Narrow', Arial, sans-serif",
+      "fontWeight": 700,
+      "letterSpacing": "0.06em"
+    },
+    {
+      "componentId": "outer_text_bottom",
+      "type": "CAD::Annotation::ArcText",
+      "cx": 0,
+      "cy": 0,
+      "r": "{parameters.diameter} * 0.43",
+      "text": "PROFESSIONAL ENGINEER",
+      "centerAngle": 270,
+      "spanAngle": 170,
+      "direction": "ccw",
+      "fontSize": "{parameters.diameter} * 6.8",
+      "dominantBaseline": "central",
+      "fontFamily": "'Arial Narrow', 'Helvetica Neue', 'Liberation Sans Narrow', Arial, sans-serif",
+      "fontWeight": 700,
+      "letterSpacing": "0.05em"
+    },
+    {
+      "componentId": "side_stars",
+      "type": "CAD::Array::Polar",
+      "cx": 0,
+      "cy": 0,
+      "count": 2,
+      "startAngle": 0,
+      "sweepAngle": 360,
+      "rotateItems": false,
+      "items": [
+        {
+          "type": "CAD::Shape::Polygon",
+          "cx": "{parameters.diameter} * 0.43",
+          "cy": 0,
+          "r": "{parameters.diameter} * 0.036",
+          "innerRadius": "{parameters.diameter} * 0.0138",
+          "sides": 5,
+          "rotation": 90,
+          "fill": "var(--cad-stroke)",
+          "strokeWidth": 0
+        }
+      ]
+    },
+    {
+      "componentId": "inner_name",
+      "type": "CAD::Annotation::ArcText",
+      "cx": 0,
+      "cy": 0,
+      "r": "{parameters.diameter} * 0.265",
+      "text": "{parameters.name}",
+      "centerAngle": 90,
+      "spanAngle": 150,
+      "direction": "cw",
+      "fontSize": "{parameters.nameFontSize}",
+      "dominantBaseline": "central",
+      "fontFamily": "'Arial Narrow', 'Helvetica Neue', 'Liberation Sans Narrow', Arial, sans-serif",
+      "fontWeight": 700,
+      "letterSpacing": "0.05em"
+    },
+    {
+      "componentId": "inner_licensed",
+      "type": "CAD::Annotation::ArcText",
+      "cx": 0,
+      "cy": 0,
+      "r": "{parameters.diameter} * 0.265",
+      "text": "LICENSED",
+      "centerAngle": 270,
+      "spanAngle": 120,
+      "direction": "ccw",
+      "fontSize": "{parameters.diameter} * 6.0",
+      "dominantBaseline": "central",
+      "fontFamily": "'Arial Narrow', 'Helvetica Neue', 'Liberation Sans Narrow', Arial, sans-serif",
+      "fontWeight": 700,
+      "letterSpacing": "0.07em"
+    },
+    {
+      "componentId": "license_rules",
+      "type": "CAD::Array::Linear",
+      "count": 2,
+      "dx": 0,
+      "dy": "{parameters.diameter} * 0.145",
+      "items": [
+        {
+          "type": "CAD::Shape::Line",
+          "x1": "-{parameters.diameter} * 0.205",
+          "y1": "-{parameters.diameter} * 0.0725",
+          "x2": "{parameters.diameter} * 0.205",
+          "y2": "-{parameters.diameter} * 0.0725",
+          "color": "auto",
+          "strokeWidth": 1.5
+        }
+      ]
+    },
+    {
+      "componentId": "license_number",
+      "type": "CAD::Annotation::Text",
+      "x": 0,
+      "y": 0,
+      "text": "No. {parameters.licenseNumber}",
+      "fontSize": "{parameters.licenseFontSize}",
+      "textAnchor": "middle",
+      "dominantBaseline": "central",
+      "fontFamily": "'Arial Narrow', 'Helvetica Neue', 'Liberation Sans Narrow', Arial, sans-serif",
+      "fontWeight": 700,
+      "letterSpacing": "0.03em"
+    }
+  ]
+}
