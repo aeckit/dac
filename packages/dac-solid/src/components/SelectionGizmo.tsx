@@ -10,6 +10,11 @@ import {
   isNumericParameter,
   toFiniteNumber,
 } from '../utils/gizmoMath';
+import {
+  isLinearArrayGizmoType,
+  supportsEightWayResize,
+  usesCenterCoordinates,
+} from '../utils/gizmoCapabilities';
 
 export interface SelectionGizmoProps {
   showActions?: boolean;
@@ -41,7 +46,8 @@ export function SelectionGizmo(props?: SelectionGizmoProps) {
     polyPoints?: { x: number; y: number; index: number }[],
     polyMidpoints?: { x: number; y: number; index: number }[],
     isConstruct?: boolean,
-    pConstructLength?: { x: number; y: number; isExpressionDriven?: boolean }
+    pConstructLength?: { x: number; y: number; isExpressionDriven?: boolean },
+    canResize?: boolean
   } | null>(null);
 
   let reqId: number;
@@ -166,8 +172,10 @@ export function SelectionGizmo(props?: SelectionGizmoProps) {
             x2: initial.x2 + dx,
             y2: initial.y2 - dy 
           }, true);
-        } else if (isCircleShape) {
+        } else if (usesCenterCoordinates(shape.type)) {
           updateShape(shape.componentId, { cx: initial.cx + dx, cy: initial.cy - dy }, true);
+        } else if (isLinearArrayGizmoType(shape.type)) {
+          return;
         } else if (isPolylineShape) {
           const newPoints = initial.points.map((pt: any) => {
             const px = toFiniteNumber(pt[0], globalParams, 0) + dx;
@@ -264,7 +272,7 @@ export function SelectionGizmo(props?: SelectionGizmoProps) {
           dy: initial.dy - dy 
         }, true);
       } else {
-        if (isConstructShape) return;
+        if (!supportsEightWayResize(shape.type)) return;
         if (isCircleShape) {
           let dr = 0;
           if (mode.includes('e')) dr = dx;
@@ -394,12 +402,16 @@ export function SelectionGizmo(props?: SelectionGizmoProps) {
     let polyMidpoints: { x: number; y: number; index: number }[] = [];
     let isConstruct = false;
     let pConstructLength: { x: number; y: number; isExpressionDriven?: boolean } | undefined;
+    let canResize = false;
 
     ids.forEach(id => {
       const el = rootSvg.querySelector(`[data-component-id="${id}"]`) as SVGGraphicsElement;
       if (!el) return;
       
       const type = el.getAttribute('data-component-type');
+      if (ids.length === 1 && supportsEightWayResize(type)) {
+        canResize = true;
+      }
       const screenCTM = el.getScreenCTM();
 
       if (type === 'ConstructReference') {
@@ -628,7 +640,8 @@ export function SelectionGizmo(props?: SelectionGizmoProps) {
         polyPoints,
         polyMidpoints,
         isConstruct,
-        pConstructLength
+        pConstructLength,
+        canResize
       });
     } else {
       setBox(null);
@@ -664,16 +677,18 @@ export function SelectionGizmo(props?: SelectionGizmoProps) {
                 </button>
               </div>
               
-              <div style={{ position: 'absolute', left: `${b().right - 52}px`, top: `${b().top - 36}px`, "pointer-events": 'auto' }}>
-                 <button 
-                  data-gizmo-action="move"
-                  onPointerDown={(e) => handleDrag(e, 'move')}
-                  style={{ background: '#3b82f6', color: 'white', border: 'none', "border-radius": '4px', width: '24px', height: '24px', cursor: 'move', display: 'flex', "align-items": 'center', "justify-content": 'center' }}
-                  title="Move shape"
-                >
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="5 9 2 12 5 15"></polyline><polyline points="9 5 12 2 15 5"></polyline><polyline points="19 9 22 12 19 15"></polyline><polyline points="9 19 12 22 15 19"></polyline><line x1="2" y1="12" x2="22" y2="12"></line><line x1="12" y1="2" x2="12" y2="22"></line></svg>
-                </button>
-              </div>
+              {!isLinearArrayGizmoType(selectedShape()?.type) && (
+                <div style={{ position: 'absolute', left: `${b().right - 52}px`, top: `${b().top - 36}px`, "pointer-events": 'auto' }}>
+                   <button 
+                    data-gizmo-action="move"
+                    onPointerDown={(e) => handleDrag(e, 'move')}
+                    style={{ background: '#3b82f6', color: 'white', border: 'none', "border-radius": '4px', width: '24px', height: '24px', cursor: 'move', display: 'flex', "align-items": 'center', "justify-content": 'center' }}
+                    title="Move shape"
+                  >
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="5 9 2 12 5 15"></polyline><polyline points="9 5 12 2 15 5"></polyline><polyline points="19 9 22 12 19 15"></polyline><polyline points="9 19 12 22 15 19"></polyline><line x1="2" y1="12" x2="22" y2="12"></line><line x1="12" y1="2" x2="12" y2="22"></line></svg>
+                  </button>
+                </div>
+              )}
 
               {selectedShape()?.type === 'CAD::Viewport' && (
                 <div style={{ position: 'absolute', left: `${b().right - 80}px`, top: `${b().top - 36}px`, "pointer-events": 'auto' }}>
@@ -715,8 +730,8 @@ export function SelectionGizmo(props?: SelectionGizmoProps) {
           </Show>
 
           <Show when={showHandles()}>
-            {/* 8 Resize Handles (only for standard 2D shapes, never ConstructReference) */}
-            {!b().isLine && !b().isLeader && !b().isDimension && !b().isPolyline && !b().isConstruct && ['nw', 'n', 'ne', 'e', 'se', 's', 'sw', 'w'].map((dir) => {
+            {/* 8 Resize Handles (only for shapes that support box or radius resizing) */}
+            {b().canResize && ['nw', 'n', 'ne', 'e', 'se', 's', 'sw', 'w'].map((dir) => {
               let hLeft = 0, hTop = 0;
               const cx = (b().left + b().right) / 2;
               const cy = (b().top + b().bottom) / 2;

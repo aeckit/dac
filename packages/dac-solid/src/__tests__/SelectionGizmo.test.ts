@@ -659,4 +659,114 @@ describe('@aeckit/dac-solid SelectionGizmo & DacCanvas gizmo visibility props', 
       exprContainer.remove();
     }
   });
+
+  it('hides 8-way resize handles on ArcText, Text, PolarArray, and LinearArray and moves ArcText via cx/cy without schema warnings', async () => {
+    const stampDoc: DetailDocument = {
+      type: 'CAD::Detail',
+      version: '1.0',
+      scale: '1:1',
+      geometry: [
+        {
+          type: 'CAD::Annotation::ArcText',
+          componentId: 'arc-1',
+          cx: 2,
+          cy: 3,
+          r: 1,
+          text: 'DISTRICT OF COLUMBIA',
+          centerAngle: 90,
+          spanAngle: 160,
+          direction: 'cw',
+        },
+        {
+          type: 'CAD::Annotation::Text',
+          componentId: 'txt-1',
+          x: 0,
+          y: 0,
+          text: 'No. PE000000',
+        },
+        {
+          type: 'CAD::Array::Polar',
+          componentId: 'polar-1',
+          cx: 0,
+          cy: 0,
+          count: 2,
+          rotateItems: false,
+          items: [{ type: 'CAD::Shape::Circle', cx: 1, cy: 0, r: 0.1 }],
+        },
+        {
+          type: 'CAD::Array::Linear',
+          componentId: 'linear-1',
+          count: 2,
+          dx: 0,
+          dy: 0.5,
+          items: [{ type: 'CAD::Shape::Line', x1: -1, y1: 0, x2: 1, y2: 0 }],
+        },
+      ],
+    };
+
+    // 1. ArcText: no 8-way resize handles; moving updates cx/cy cleanly with zero warnings
+    const arcContainer = document.createElement('div');
+    document.body.appendChild(arcContainer);
+    const onArcChange = vi.fn();
+    let getArcWarnings: () => any[] = () => [];
+    function ArcSelector() {
+      const { setSelectionIds, solverWarnings } = useDac();
+      getArcWarnings = solverWarnings;
+      queueMicrotask(() => setSelectionIds(['arc-1']));
+      return null;
+    }
+
+    const disposeArc = render(
+      () =>
+        createComponent(DacProvider, {
+          doc: stampDoc,
+          onChange: onArcChange,
+          get children() {
+            return [createComponent(DacCanvas, {}), createComponent(ArcSelector, {})];
+          },
+        }),
+      arcContainer
+    );
+
+    try {
+      await waitForGizmoFrame();
+      expect(arcContainer.querySelector('[data-gizmo-bounds="true"]')).not.toBeNull();
+      expect(arcContainer.querySelectorAll('[data-gizmo-handle]')).toHaveLength(0);
+
+      const moveBtn = arcContainer.querySelector('[data-gizmo-action="move"]') as HTMLElement;
+      expect(moveBtn).not.toBeNull();
+      moveBtn.dispatchEvent(new PointerEvent('pointerdown', { clientX: 10, clientY: 10, bubbles: true }));
+      document.dispatchEvent(new PointerEvent('pointermove', { clientX: 15, clientY: 6, bubbles: true }));
+      document.dispatchEvent(new PointerEvent('pointerup', { clientX: 15, clientY: 6, bubbles: true }));
+
+      expect(onArcChange).toHaveBeenCalled();
+      const updatedArc = onArcChange.mock.calls[onArcChange.mock.calls.length - 1][0].geometry[0];
+      expect(updatedArc.cx).toBe(7);
+      expect(updatedArc.cy).toBe(7);
+      expect(updatedArc.x).toBeUndefined();
+      expect(updatedArc.y).toBeUndefined();
+      expect(updatedArc.width).toBeUndefined();
+      expect(updatedArc.height).toBeUndefined();
+      expect(getArcWarnings()).toEqual([]);
+    } finally {
+      disposeArc();
+      arcContainer.remove();
+    }
+
+    // 2. Text, PolarArray, and LinearArray: no 8-way resize handles; LinearArray also hides move action
+    for (const id of ['txt-1', 'polar-1', 'linear-1']) {
+      const { container, cleanup } = renderWithSelection(stampDoc, id);
+      try {
+        await waitForGizmoFrame();
+        expect(container.querySelectorAll('[data-gizmo-handle]')).toHaveLength(0);
+        if (id === 'linear-1') {
+          expect(container.querySelector('[data-gizmo-action="move"]')).toBeNull();
+        } else {
+          expect(container.querySelector('[data-gizmo-action="move"]')).not.toBeNull();
+        }
+      } finally {
+        cleanup();
+      }
+    }
+  });
 });
