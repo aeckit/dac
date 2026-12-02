@@ -1,5 +1,17 @@
 # @aeckit/dac-renderer-svg
 
+## 0.4.0
+
+### Minor Changes
+
+- 2e07a43: Add `CAD::Shape::Polygon`, `CAD::Array::Linear`, `CAD::Array::Polar`, and `CAD::Annotation::ArcText` primitives, extended `CAD::Annotation::Text` typography properties, string-safe template interpolation (`evaluateStringTemplate`), SVG drawer fixes (`strokeWidth: 0`, circle `strokeDasharray`, XML escaping), and live keystroke `onInput` updates in `ParametersInspector`.
+
+### Patch Changes
+
+- Updated dependencies [2e07a43]
+  - @aeckit/dac-schema@0.5.0
+  - @aeckit/dac-json-solver@0.4.0
+
 ## 0.3.0
 
 ### Minor Changes
