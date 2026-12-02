@@ -73,7 +73,7 @@ export function drawArcText(shape: SolvedPrimitive, scale: number, canvasHeight 
 
   const pathD = buildArcTextPathData(cx, cy, pathR, centerAngle, spanAngle, direction, canvasHeight);
   const safeId = String(shape.componentId || 'arctext').replace(/[^a-zA-Z0-9_-]/g, '_');
-  const signature = `${safeId}|${cx}|${cy}|${pathR}|${centerAngle}|${spanAngle}|${direction}|${text}`;
+  const signature = `${safeId}|${canvasHeight}|${pathD}`;
   const pathId = `arc-text-${safeId}-${hashString(signature)}`;
 
   const textLengthAttr =

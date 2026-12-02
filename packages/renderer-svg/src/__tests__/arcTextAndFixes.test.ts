@@ -98,6 +98,15 @@ describe('@aeckit/dac-renderer-svg drawer fixes and ArcText', () => {
     const svg1 = drawArcText(shape, 1, 18);
     const svg2 = drawArcText(shape, 1, 18);
     expect(svg1).toBe(svg2);
+
+    // Distinct canvasHeight (e.g. thumbnail=0 vs detail canvas=18) must produce distinct path IDs
+    // so multiple SVGs mounted in the same DOM document never collide on <textPath href="#...">
+    const thumbSvg = drawArcText(shape, 1, 0);
+    const detailId = svg1.match(/id="([^"]+)"/)?.[1];
+    const thumbId = thumbSvg.match(/id="([^"]+)"/)?.[1];
+    expect(detailId).toBeDefined();
+    expect(thumbId).toBeDefined();
+    expect(detailId).not.toBe(thumbId);
     expect(svg1).toContain('<defs><path id="arc-text-outer_top-');
     expect(svg1).toContain('<textPath href="#arc-text-outer_top-');
     expect(svg1).toContain('startOffset="50%"');
