@@ -3,6 +3,7 @@ import {
   RectangleSchema,
   LineSchema,
   CircleSchema,
+  ArcSchema,
   PolylineSchema,
   TextSchema,
   ArcTextSchema,
@@ -23,6 +24,7 @@ export function validateSolvedPrimitive(
     case 'Rectangle': validationResult = RectangleSchema.safeParse(solved); break;
     case 'Line': validationResult = LineSchema.safeParse(solved); break;
     case 'Circle': validationResult = CircleSchema.safeParse(solved); break;
+    case 'Arc': validationResult = ArcSchema.safeParse(solved); break;
     case 'Polyline': validationResult = PolylineSchema.safeParse(solved); break;
     case 'Text': validationResult = TextSchema.safeParse(solved); break;
     case 'ArcText': validationResult = ArcTextSchema.safeParse(solved); break;

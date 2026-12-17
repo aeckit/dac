@@ -10,6 +10,52 @@ export interface BoundingBox {
   hasGeometry: boolean;
 }
 
+function normalizeAngleDeg(deg: number): number {
+  const m = deg % 360;
+  return m < 0 ? m + 360 : m;
+}
+
+function includeArcBounds(
+  shape: any,
+  include: (x: number, y: number) => void
+): void {
+  const cx = Number(shape.cx ?? 0);
+  const cy = Number(shape.cy ?? 0);
+  const r = Math.abs(Number(shape.r ?? 0));
+  const startAngle = Number(shape.startAngle ?? 0);
+  const endAngle = Number(shape.endAngle ?? 90);
+  const sweepDir = shape.sweepDirection === 'cw' ? 'cw' : 'ccw';
+
+  const sRad = (startAngle * Math.PI) / 180;
+  const eRad = (endAngle * Math.PI) / 180;
+  include(cx + r * Math.cos(sRad), cy + r * Math.sin(sRad));
+  include(cx + r * Math.cos(eRad), cy + r * Math.sin(eRad));
+
+  const rawDiff = Math.abs(endAngle - startAngle);
+  if (rawDiff >= 360 - 1e-6) {
+    include(cx + r, cy);
+    include(cx - r, cy);
+    include(cx, cy + r);
+    include(cx, cy - r);
+    return;
+  }
+  if (rawDiff <= 1e-9) return;
+
+  const sNorm = normalizeAngleDeg(startAngle);
+  const eNorm = normalizeAngleDeg(endAngle);
+  const sweep = sweepDir === 'cw' ? normalizeAngleDeg(sNorm - eNorm) : normalizeAngleDeg(eNorm - sNorm);
+
+  for (const cardinal of [0, 90, 180, 270]) {
+    const dist = sweepDir === 'cw'
+      ? normalizeAngleDeg(sNorm - cardinal)
+      : normalizeAngleDeg(cardinal - sNorm);
+    if (dist <= sweep + 1e-9) {
+      const cRad = (cardinal * Math.PI) / 180;
+      include(cx + r * Math.cos(cRad), cy + r * Math.sin(cRad));
+    }
+  }
+}
+
 /**
  * Computes the exact Cartesian 2D bounding box across all shapes in solved groups.
  */
@@ -51,6 +97,8 @@ export function computeBoundingBox(groups: SolvedGroup[]): BoundingBox {
         const r = Number(shape.radius ?? shape.r ?? 1);
         include(cx - r, cy - r);
         include(cx + r, cy + r);
+      } else if (shape.type === 'CAD::Shape::Arc' || shape.type === 'Arc') {
+        includeArcBounds(shape, include);
       } else if (shape.type === 'CAD::Shape::Polyline' || shape.type === 'Polyline') {
         if (Array.isArray(shape.points)) {
           for (const pt of shape.points) {

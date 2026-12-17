@@ -55,6 +55,9 @@ export function evaluatePrimitive(
   if (s.cx !== undefined) result.cx = evaluateExpression(s.cx, params);
   if (s.cy !== undefined) result.cy = evaluateExpression(s.cy, params);
   if (s.r !== undefined) result.r = evaluateExpression(s.r, params);
+  if (s.startAngle !== undefined) result.startAngle = evaluateExpression(s.startAngle, params);
+  if (s.endAngle !== undefined) result.endAngle = evaluateExpression(s.endAngle, params);
+  if (s.sweepDirection !== undefined) result.sweepDirection = evaluateStringTemplate(s.sweepDirection, params);
   if (s.width !== undefined) result.width = evaluateExpression(s.width, params);
   if (s.height !== undefined) result.height = evaluateExpression(s.height, params);
   if (s.dx !== undefined) result.dx = evaluateExpression(s.dx, params);
