@@ -1,7 +1,8 @@
-import { VisualizerDocument, RectangleOptions, LineOptions, TextOptions, ImageOptions, ViewportOptions, LeaderOptions, DimensionOptions, PolylineOptions } from './types';
+import { VisualizerDocument, RectangleOptions, LineOptions, TextOptions, ImageOptions, ViewportOptions, LeaderOptions, DimensionOptions, PolylineOptions, WallOptions, GridOptions } from './types';
 import { ShapeOperations } from './operations/ShapeOperations';
 import { ViewportOperations } from './operations/ViewportOperations';
 import { ComponentOperations } from './operations/ComponentOperations';
+import { PlanOperations } from './operations/PlanOperations';
 import { GeometryPrimitiveSchema, generateId } from '@aeckit/dac-schema';
 
 const XY_ORIGIN_TYPES = new Set([
@@ -54,12 +55,14 @@ export class JsonBuilder extends EventTarget {
   public readonly shapes: ShapeOperations;
   public readonly viewports: ViewportOperations;
   public readonly components: ComponentOperations;
+  public readonly plan: PlanOperations;
 
   constructor() {
     super();
     this.shapes = new ShapeOperations(this);
     this.viewports = new ViewportOperations(this);
     this.components = new ComponentOperations(this);
+    this.plan = new PlanOperations(this);
   }
 
   public setDocument(doc: VisualizerDocument, nestedDocs?: Map<string, any>, suppressEvent: boolean = false) {
@@ -104,7 +107,13 @@ export class JsonBuilder extends EventTarget {
       return sheet;
     }
     
-    if (this.document.type !== 'CAD::Detail' && this.document.type !== 'CAD::TitleBlock' && this.document.type !== 'CAD::SheetConfiguration' && this.document.type !== 'CAD::Construct') {
+    if (
+      this.document.type !== 'CAD::Detail' &&
+      this.document.type !== 'CAD::Plan' &&
+      this.document.type !== 'CAD::TitleBlock' &&
+      this.document.type !== 'CAD::SheetConfiguration' &&
+      this.document.type !== 'CAD::Construct'
+    ) {
       throw new Error(`Cannot add shape to document of type ${this.document.type}`);
     }
 
@@ -137,6 +146,8 @@ export class JsonBuilder extends EventTarget {
   public addDimension(options?: DimensionOptions): any { return this.shapes.addDimension(options); }
   public addImage(options?: ImageOptions): any { return this.shapes.addImage(options); }
   public addPolyline(points: [number, number][], options?: PolylineOptions): any { return this.shapes.addPolyline(points, options); }
+  public addWall(options?: WallOptions): any { return this.plan.addWall(options); }
+  public addGrid(options?: GridOptions): any { return this.plan.addGrid(options); }
   public addViewport(options?: ViewportOptions): any { return this.viewports.addViewport(options); }
   public updateComponent(id: string, properties: Partial<any>, isTransient = false): void { return this.components.updateComponent(id, properties, isTransient); }
   public deleteComponent(id: string): void { return this.components.deleteComponent(id); }

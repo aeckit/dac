@@ -1,23 +1,39 @@
 import type {
   DetailDocument,
+  PlanDocument,
   ProjectDocument,
   SheetConfiguration,
   TitleBlockDocument,
   ConstructDocument,
   VisualizerDocument,
   GeometryPrimitive,
-  Viewport
+  Viewport,
+  WallDefaults,
+  WallExteriorSide,
+  WallJustification,
+  WallRole,
+  WallType,
+  GridOrientation,
+  GridBubbles
 } from '@aeckit/dac-schema';
 
 export type {
   DetailDocument,
+  PlanDocument,
   ProjectDocument,
   SheetConfiguration,
   TitleBlockDocument,
   ConstructDocument,
   VisualizerDocument,
   GeometryPrimitive,
-  Viewport
+  Viewport,
+  WallDefaults,
+  WallExteriorSide,
+  WallJustification,
+  WallRole,
+  WallType,
+  GridOrientation,
+  GridBubbles
 };
 
 export interface ShapeOptions {
@@ -99,4 +115,44 @@ export interface ViewportOptions extends ShapeOptions {
   width?: number;
   height?: number;
   printBorder?: boolean;
+}
+
+export interface WallOptions {
+  componentId?: string;
+  x1?: number | string;
+  y1?: number | string;
+  x2?: number | string;
+  y2?: number | string;
+  role?: WallRole;
+  wallType?: string;
+  thickness?: number | string;
+  justification?: WallJustification;
+  exteriorSide?: WallExteriorSide;
+  justificationOffset?: number | string;
+  color?: string;
+  strokeWidth?: number | string;
+  strokeDasharray?: string;
+  fill?: string;
+  hatch?: string;
+  visible?: any;
+}
+
+export interface GridOptions {
+  componentId?: string;
+  label?: string;
+  orientation?: GridOrientation;
+  position?: number | string;
+  start?: number | string;
+  end?: number | string;
+  x1?: number | string;
+  y1?: number | string;
+  x2?: number | string;
+  y2?: number | string;
+  bubbles?: GridBubbles;
+  bubbleRadius?: number | string;
+  overhang?: number | string;
+  color?: string;
+  strokeWidth?: number | string;
+  strokeDasharray?: string;
+  visible?: any;
 }
