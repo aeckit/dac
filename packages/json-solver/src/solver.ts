@@ -1,5 +1,6 @@
 import type {
   DetailDocument,
+  PlanDocument,
   TitleBlockDocument,
   ConstructDocument,
   SheetConfiguration,
@@ -7,6 +8,7 @@ import type {
   SolvedPrimitive,
   SolvedGroup,
   SolvedDetailLayout,
+  SolvedPlanLayout,
   SolvedSheetLayout,
   SolvedViewport
 } from './types';
@@ -16,25 +18,20 @@ import { resolveScaleMultiplier } from './scale';
 import { resolveConstructGeometry, resolveDocumentParameters } from './constructs';
 import { isExpandableType, expandPrimitive } from './expanders';
 import { getPaperDimensions } from './paper';
+import { computeBoundingBox } from './bounds';
 import { validateSolvedPrimitive } from './validateSolved';
+import { solvePlanGeometry } from './planSolver';
 import { ConstructReferenceSchema } from '@aeckit/dac-schema';
 
-/**
- * Solves geometry primitives for a single document into static groups of solved primitives.
- */
-export function solveDocumentGeometry(
-  doc: DetailDocument | TitleBlockDocument | ConstructDocument,
-  scaleMultiplier: number,
-  globalParams: Record<string, any> = {},
-  canvasHeight = 18,
+function solveStandardGeometryItems(
+  geometry: GeometryPrimitive[],
+  resolvedParams: Record<string, any>,
   constructResolver?: (id: string) => ConstructDocument | undefined
 ): SolvedGroup[] {
-  const resolvedParams = resolveDocumentParameters(doc, globalParams);
-
   const groups: Record<string, { type: string; shapes: SolvedPrimitive[]; warnings: import('./types').DiagnosticWarning[] }> = {};
   let autoIndex = 0;
 
-  for (const shape of doc.geometry) {
+  for (const shape of geometry) {
     const shapeWarnings: import('./types').DiagnosticWarning[] = [];
     if (!shape.componentId) {
       shapeWarnings.push({ message: 'Missing componentId. Interactivity may be unstable.' });
@@ -140,6 +137,31 @@ export function solveDocumentGeometry(
 }
 
 /**
+ * Solves geometry primitives for a single document into static groups of solved primitives.
+ */
+export function solveDocumentGeometry(
+  doc: DetailDocument | PlanDocument | TitleBlockDocument | ConstructDocument,
+  scaleMultiplier: number,
+  globalParams: Record<string, any> = {},
+  canvasHeight = 18,
+  constructResolver?: (id: string) => ConstructDocument | undefined
+): SolvedGroup[] {
+  if (doc.type === 'CAD::Plan') {
+    return solvePlanGeometry(
+      doc,
+      scaleMultiplier,
+      globalParams,
+      canvasHeight,
+      constructResolver,
+      solveStandardGeometryItems
+    );
+  }
+
+  const resolvedParams = resolveDocumentParameters(doc, globalParams);
+  return solveStandardGeometryItems(doc.geometry, resolvedParams, constructResolver);
+}
+
+/**
  * Solves a complete Detail document into an IR layout.
  */
 export function solveDetailDocument(
@@ -160,12 +182,36 @@ export function solveDetailDocument(
 }
 
 /**
+ * Solves a complete Plan document into an IR layout with dynamic bounds.
+ */
+export function solvePlanDocument(
+  doc: PlanDocument,
+  constructResolver?: (id: string) => ConstructDocument | undefined
+): SolvedPlanLayout {
+  const scaleMultiplier = resolveScaleMultiplier(doc.scale);
+  const groups = solveDocumentGeometry(doc, scaleMultiplier, {}, 0, constructResolver);
+  const bounds = computeBoundingBox(groups);
+  const paperPad = 2; // 1" margin on each side in paper inches
+  const canvasWidth = Math.max(bounds.width * scaleMultiplier + paperPad, 12);
+  const canvasHeight = Math.max(bounds.height * scaleMultiplier + paperPad, 9);
+
+  return {
+    scaleMultiplier,
+    canvasWidth,
+    canvasHeight,
+    bounds,
+    groups,
+    warnings: groups.flatMap((g) => g.warnings || []),
+  };
+}
+
+/**
  * Solves a full Sheet configuration including referenced viewports.
  */
 export function solveSheetDocument(
   sheet: SheetConfiguration,
   projectTitleBlockParams: Record<string, any> = {},
-  viewportsMap: Map<string, DetailDocument>,
+  viewportsMap: Map<string, DetailDocument | PlanDocument>,
   titleBlockDoc?: TitleBlockDocument,
   tbOffsetX = 0,
   tbOffsetY = 0,

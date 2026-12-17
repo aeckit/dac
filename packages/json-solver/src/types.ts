@@ -1,7 +1,13 @@
 import type {
   GeometryPrimitive,
   PolylinePrimitive,
+  GridPrimitive,
+  WallPrimitive,
+  WallDefaults,
+  WallType,
+  WallJustification,
   DetailDocument,
+  PlanDocument,
   ConstructDocument,
   TitleBlockDocument,
   SheetConfiguration,
@@ -10,18 +16,26 @@ import type {
   VisualizerDocument,
   ParameterDefinition
 } from '@aeckit/dac-schema';
+import type { BoundingBox } from './bounds';
 
 export type {
   GeometryPrimitive,
   PolylinePrimitive,
+  GridPrimitive,
+  WallPrimitive,
+  WallDefaults,
+  WallType,
+  WallJustification,
   DetailDocument,
+  PlanDocument,
   ConstructDocument,
   TitleBlockDocument,
   SheetConfiguration,
   ProjectDocument,
   Viewport,
   VisualizerDocument,
-  ParameterDefinition
+  ParameterDefinition,
+  BoundingBox
 };
 
 export interface SolvedPolyline {
@@ -105,6 +119,15 @@ export interface SolvedDetailLayout {
   scaleMultiplier: number;
   canvasWidth: number;
   canvasHeight: number;
+  groups: SolvedGroup[];
+  warnings?: DiagnosticWarning[];
+}
+
+export interface SolvedPlanLayout {
+  scaleMultiplier: number;
+  canvasWidth: number;
+  canvasHeight: number;
+  bounds: BoundingBox;
   groups: SolvedGroup[];
   warnings?: DiagnosticWarning[];
 }

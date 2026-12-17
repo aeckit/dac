@@ -7,4 +7,7 @@ export * from './constructs';
 export * from './paper';
 export * from './bounds';
 export * from './validateSolved';
+export * from './planGrids';
+export * from './planWallMath';
+export * from './planSolver';
 export * from './solver';
