@@ -9,5 +9,6 @@ export * from './bounds';
 export * from './validateSolved';
 export * from './planGrids';
 export * from './planWallMath';
+export * from './planWallJoins';
 export * from './planSolver';
 export * from './solver';

@@ -6,7 +6,8 @@ import type {
 import { computeBoundingBox } from './bounds';
 import { resolveDocumentParameters } from './constructs';
 import { extractPlanGrids, expandPlanGrids, isGridType } from './planGrids';
-import { evaluatePlanWalls, expandWallToPolylines, isWallType } from './planWallMath';
+import { evaluatePlanWalls, isWallType } from './planWallMath';
+import { resolvePlanWallJoins } from './planWallJoins';
 
 /**
  * Resolves document parameters AND plan `{grids.<label>}` coordinates into a unified scope
@@ -52,12 +53,13 @@ export function solvePlanGeometry(
     grids: gridsMap,
   };
 
-  // Pass 2a: Walls
+  // Pass 2a: Walls (with document-level L/T join resolution)
   const evaluatedWalls = evaluatePlanWalls(doc.geometry, doc, planParams);
+  const joinedShapes = resolvePlanWallJoins(evaluatedWalls);
   const wallGroups: SolvedGroup[] = evaluatedWalls.map((wall) => ({
     componentId: wall.componentId,
     componentType: 'Wall',
-    shapes: expandWallToPolylines(wall),
+    shapes: joinedShapes.get(wall.componentId) ?? [],
     warnings: wall.warnings,
   }));
 
