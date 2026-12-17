@@ -40,6 +40,20 @@ export const CircleSchema = BaseShapeSchema.extend({
   fill: z.string().optional(),
 }).strict();
 
+export const ArcSweepDirectionSchema = z.enum(['ccw', 'cw']);
+export type ArcSweepDirection = z.infer<typeof ArcSweepDirectionSchema>;
+
+export const ArcSchema = BaseShapeSchema.extend({
+  type: z.union([z.literal('CAD::Shape::Arc'), z.literal('Arc')]),
+  cx: NumOrExprSchema.default(0),
+  cy: NumOrExprSchema.default(0),
+  r: NumOrExprSchema.default(5),
+  startAngle: NumOrExprSchema.default(0),
+  endAngle: NumOrExprSchema.default(90),
+  sweepDirection: ArcSweepDirectionSchema.default('ccw').optional(),
+  fill: z.string().optional(),
+}).strict();
+
 export const PolygonSchema = BaseShapeSchema.extend({
   type: z.union([z.literal('CAD::Shape::Polygon'), z.literal('Polygon')]),
   cx: NumOrExprSchema.optional(),
@@ -148,6 +162,7 @@ const AnyOtherSchema = z.object({
   type: z.string(),
 }).passthrough();
 
+export type ArcPrimitive = z.infer<typeof ArcSchema>;
 export type PolylinePrimitive = z.infer<typeof PolylineSchema>;
 export type PolygonPrimitive = z.infer<typeof PolygonSchema>;
 export type ArcTextPrimitive = z.infer<typeof ArcTextSchema>;
@@ -176,6 +191,7 @@ export type GeometryPrimitive =
   | z.infer<typeof RectangleSchema>
   | z.infer<typeof LineSchema>
   | z.infer<typeof CircleSchema>
+  | ArcPrimitive
   | PolygonPrimitive
   | PolylinePrimitive
   | GridPrimitive
@@ -214,6 +230,7 @@ export const GeometryPrimitiveSchema: z.ZodType<GeometryPrimitive> = z.union([
   RectangleSchema,
   LineSchema,
   CircleSchema,
+  ArcSchema,
   PolygonSchema,
   PolylineSchema,
   GridSchema,
