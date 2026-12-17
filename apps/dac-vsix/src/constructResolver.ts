@@ -353,16 +353,32 @@ export async function resolveConstructDependencies(
   state: ConstructResolutionState,
   onConstructLoaded?: (constructDoc: any, constructDir: string) => void
 ): Promise<void> {
-  if (!geomDoc || !Array.isArray(geomDoc.geometry)) return;
+  if (!geomDoc) return;
+
+  const constructIds: string[] = [];
+  if (Array.isArray(geomDoc.geometry)) {
+    for (const shape of geomDoc.geometry) {
+      if (!shape || typeof shape.constructId !== 'string' || !shape.constructId) continue;
+      if (
+        shape.type === 'ConstructReference' ||
+        shape.type === 'CAD::Plan::Door' ||
+        shape.type === 'Door'
+      ) {
+        constructIds.push(shape.constructId);
+      }
+    }
+  }
+  if (geomDoc.doorTypes && typeof geomDoc.doorTypes === 'object') {
+    for (const dt of Object.values(geomDoc.doorTypes) as any[]) {
+      if (dt && typeof dt.constructId === 'string' && dt.constructId) {
+        constructIds.push(dt.constructId);
+      }
+    }
+  }
 
   const resolvedBaseDir = path.resolve(baseDir);
 
-  for (const shape of geomDoc.geometry) {
-    if (!shape || shape.type !== 'ConstructReference' || typeof shape.constructId !== 'string' || !shape.constructId) {
-      continue;
-    }
-
-    const constructId: string = shape.constructId;
+  for (const constructId of constructIds) {
     const pairKey = `${resolvedBaseDir}\0${constructId}`;
     if (state.visitedPairs.has(pairKey)) {
       continue;
