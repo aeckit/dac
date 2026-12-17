@@ -3,6 +3,7 @@ import { resolvePlanParameters } from '@aeckit/dac-json-solver';
 import { useDac } from '../hooks/useDac';
 import { PolylineGrips } from './PolylineGrips';
 import { WallGrips } from './WallGrips';
+import { DoorGrips } from './DoorGrips';
 import {
   inferConstructLengthAnchoring,
   isNumericParameter,
@@ -51,7 +52,7 @@ export function SelectionGizmo(props?: SelectionGizmoProps) {
       r: toFiniteNumber(shape.r, globalParams, 0),
       dx: toFiniteNumber(shape.dx, globalParams, 10),
       dy: toFiniteNumber(shape.dy, globalParams, 10),
-      offset: toFiniteNumber(shape.offset, globalParams, 20),
+      offset: toFiniteNumber(shape.offset, globalParams, shape.type === 'CAD::Plan::Door' || shape.type === 'Door' ? 0 : 20),
       position: toFiniteNumber(shape.position, globalParams, 0),
       cropX: shape.cropX,
       cropY: shape.cropY,
@@ -137,6 +138,7 @@ export function SelectionGizmo(props?: SelectionGizmoProps) {
         shiftKey: moveEvt.shiftKey,
         altKey: moveEvt.altKey,
         moveWallEndpoint: (id, end, x, y, opts) => builder().plan.moveWallEndpoint(id, end, x, y, opts),
+        moveDoorAlongWall: (id, nextOffset, opts) => builder().plan.moveDoorAlongWall(id, nextOffset, opts),
         updateShape,
       });
     };
@@ -245,7 +247,7 @@ export function SelectionGizmo(props?: SelectionGizmoProps) {
             </div>
           </Show>
 
-          <Show when={showBounds() && !b().isLine && !b().isLeader && !b().isDimension && !b().isWall}>
+          <Show when={showBounds() && !b().isLine && !b().isLeader && !b().isDimension && !b().isWall && !b().isDoor}>
             <div
               data-gizmo-bounds="true"
               style={{
@@ -285,6 +287,25 @@ export function SelectionGizmo(props?: SelectionGizmoProps) {
                 justification={b().wallJustification}
                 onDragStart={(e) => handleDrag(e, 'wall-start')}
                 onDragEnd={(e) => handleDrag(e, 'wall-end')}
+              />
+            )}
+
+            {b().isDoor && b().doorCenter && b().doorStart && b().doorEnd && (
+              <DoorGrips
+                center={b().doorCenter!}
+                start={b().doorStart!}
+                end={b().doorEnd!}
+                onDragSlide={(e) => handleDrag(e, 'door-slide')}
+                onDragWidthStart={(e) => handleDrag(e, 'door-width-start')}
+                onDragWidthEnd={(e) => handleDrag(e, 'door-width-end')}
+                onFlipSwing={() => {
+                  const s = selectedShape();
+                  if (s) builder().plan.flipDoorSwing(s.componentId);
+                }}
+                onFlipHinge={() => {
+                  const s = selectedShape();
+                  if (s) builder().plan.flipDoorHinge(s.componentId);
+                }}
               />
             )}
 

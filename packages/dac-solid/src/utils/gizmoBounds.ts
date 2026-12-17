@@ -1,4 +1,4 @@
-import { resolvePlanParameters } from '@aeckit/dac-json-solver';
+import { computeDoorPlacement, evaluatePlanWalls, resolvePlanParameters } from '@aeckit/dac-json-solver';
 import {
   computeConstructLengthEndpointSvg,
   inferConstructLengthAnchoring,
@@ -6,7 +6,7 @@ import {
   isNumericParameter,
   toFiniteNumber,
 } from './gizmoMath';
-import { isWallGizmoType, supportsEightWayResize } from './gizmoCapabilities';
+import { isDoorGizmoType, isWallGizmoType, supportsEightWayResize } from './gizmoCapabilities';
 
 export interface GizmoBoxState {
   left: number;
@@ -20,6 +20,10 @@ export interface GizmoBoxState {
   wallP1?: { x: number; y: number };
   wallP2?: { x: number; y: number };
   wallJustification?: string;
+  isDoor?: boolean;
+  doorCenter?: { x: number; y: number };
+  doorStart?: { x: number; y: number };
+  doorEnd?: { x: number; y: number };
   isLeader?: boolean;
   pAnchor?: { x: number; y: number };
   pLanding?: { x: number; y: number };
@@ -67,6 +71,10 @@ export function computeSelectionGizmoBox({
   let wallP1: { x: number; y: number } | undefined;
   let wallP2: { x: number; y: number } | undefined;
   let wallJustification: string | undefined;
+  let isDoor = false;
+  let doorCenter: { x: number; y: number } | undefined;
+  let doorStart: { x: number; y: number } | undefined;
+  let doorEnd: { x: number; y: number } | undefined;
   let isLeader = false;
   let pAnchor: { x: number; y: number } | undefined;
   let pLanding: { x: number; y: number } | undefined;
@@ -216,6 +224,36 @@ export function computeSelectionGizmoBox({
       }
     }
 
+    if (ids.length === 1 && isDoorGizmoType(type)) {
+      isDoor = true;
+      if (selectedShape && screenCTM && Array.isArray(doc?.geometry)) {
+        const globalParams = resolvePlanParameters(doc);
+        const evaluatedWalls = evaluatePlanWalls(doc.geometry, doc, globalParams);
+        const hostWall = evaluatedWalls.find((w) => w.componentId === selectedShape.hostWallId);
+        if (hostWall) {
+          const placement = computeDoorPlacement(
+            selectedShape,
+            hostWall,
+            doc,
+            globalParams,
+            (cid) => nestedDocs?.get(cid)
+          );
+          const canvasHeight = doc?.type === 'CAD::Plan' ? 0 : 18;
+          const projectPt = (world: [number, number]) => {
+            const pt = rootSvg.createSVGPoint();
+            pt.x = world[0];
+            pt.y = canvasHeight - world[1];
+            if (typeof pt.matrixTransform !== 'function') return undefined;
+            const m = pt.matrixTransform(screenCTM);
+            return { x: m.x - containerRect.left, y: m.y - containerRect.top };
+          };
+          doorCenter = projectPt(placement.centerWorld);
+          doorStart = projectPt(placement.startWorld);
+          doorEnd = projectPt(placement.endWorld);
+        }
+      }
+    }
+
     if (ids.length === 1 && (type === 'Line' || type === 'CAD::Shape::Line')) {
       isLine = true;
       const lineNode = el.querySelector('line');
@@ -335,6 +373,7 @@ export function computeSelectionGizmoBox({
     bottom: maxY - containerRect.top,
     isLine, p1, p2,
     isWall, wallP1, wallP2, wallJustification,
+    isDoor, doorCenter, doorStart, doorEnd,
     isLeader, pAnchor, pLanding,
     isDimension, pDim1, pDim2, pDimOffset,
     isPolyline,

@@ -15,6 +15,8 @@ const RADIUS_RESIZE_TYPES = new Set([
 const CENTER_COORD_TYPES = new Set([
   'Circle',
   'CAD::Shape::Circle',
+  'Arc',
+  'CAD::Shape::Arc',
   'Polygon',
   'CAD::Shape::Polygon',
   'ArcText',
@@ -38,6 +40,11 @@ const WALL_TYPES = new Set([
 const GRID_TYPES = new Set([
   'Grid',
   'CAD::Plan::Grid',
+]);
+
+const DOOR_TYPES = new Set([
+  'Door',
+  'CAD::Plan::Door',
 ]);
 
 /**
@@ -72,4 +79,9 @@ export function isWallGizmoType(type?: string | null): boolean {
 export function isGridGizmoType(type?: string | null): boolean {
   if (!type) return false;
   return GRID_TYPES.has(type);
+}
+
+export function isDoorGizmoType(type?: string | null): boolean {
+  if (!type) return false;
+  return DOOR_TYPES.has(type);
 }

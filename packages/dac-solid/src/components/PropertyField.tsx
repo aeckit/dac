@@ -2,7 +2,7 @@ import { createTrackedEffect, For } from 'solid-js';
 import { evaluateExpression, hasExpressionToken } from '@aeckit/dac-json-solver';
 import { inspectorStyles } from './inspectorStyles';
 import { PointsField } from './PointsField';
-import { ENUM_FIELD_OPTIONS } from './inspectorFieldConfig';
+import { ENUM_FIELD_OPTIONS, type EnumFieldOption } from './inspectorFieldConfig';
 
 export function PropertyField(props: {
   keyName: string;
@@ -10,9 +10,10 @@ export function PropertyField(props: {
   currentId: string;
   updateShape: (id: string, properties: any) => void;
   resolvedParams?: () => Record<string, any>;
+  dynamicOptions?: () => { defaultValue: string; allowUnset?: boolean; options: EnumFieldOption[] } | undefined;
 }) {
   const isColorKey = props.keyName === 'color' || props.keyName === 'fill';
-  const enumConfig = ENUM_FIELD_OPTIONS[props.keyName];
+  const enumConfig = () => props.dynamicOptions?.() ?? ENUM_FIELD_OPTIONS[props.keyName];
   const isPointsKey = props.keyName === 'points';
   const val = () => props.shape()?.[props.keyName];
   const isNum = () => typeof val() === 'number';
@@ -46,19 +47,20 @@ export function PropertyField(props: {
           onChange={(e) => props.updateShape(props.currentId, { [props.keyName]: e.currentTarget.checked })}
           style={{ "margin-bottom": '12px' }}
         />
-      ) : enumConfig ? (
+      ) : enumConfig() ? (
         <select
           data-property-select={props.keyName}
-          value={val() ?? enumConfig.defaultValue}
+          value={val() ?? enumConfig()!.defaultValue}
           onChange={(e) => {
+            const cfg = enumConfig()!;
             const next = e.currentTarget.value;
             props.updateShape(props.currentId, {
-              [props.keyName]: enumConfig.allowUnset && next === '' ? undefined : next,
+              [props.keyName]: cfg.allowUnset && next === '' ? undefined : next,
             });
           }}
           style={{ ...inspectorStyles.input, "margin-bottom": '12px' }}
         >
-          <For each={enumConfig.options}>
+          <For each={enumConfig()!.options}>
             {(opt) => <option value={opt.value}>{opt.label}</option>}
           </For>
         </select>

@@ -6,7 +6,8 @@ import { PlanDefaultsInspector } from './PlanDefaultsInspector';
 import { NotesInspector } from './NotesInspector';
 import { ELEMENT_EXCLUDED_PROPERTY_KEYS } from './notesUtils';
 import { PropertyField } from './PropertyField';
-import { SHAPE_DEFAULT_FIELDS } from './inspectorFieldConfig';
+import { SHAPE_DEFAULT_FIELDS, type EnumFieldOption } from './inspectorFieldConfig';
+import { isDoorGizmoType } from '../utils/gizmoCapabilities';
 import { inspectorStyles } from './inspectorStyles';
 
 const UI_CONFIG: Record<string, { hiddenFields: string[] }> = {
@@ -216,6 +217,29 @@ export function DacInspector() {
 
           const resolvedParams = () => resolvePlanParameters(doc());
 
+          const getDynamicOptions = (keyName: string) => {
+            const d = doc();
+            if (keyName === 'hostWallId' && Array.isArray(d?.geometry)) {
+              const wallOptions: EnumFieldOption[] = d.geometry
+                .filter((g: any) => g?.type === 'CAD::Plan::Wall' || g?.type === 'Wall')
+                .map((w: any) => ({ value: w.componentId, label: w.componentId }));
+              if (wallOptions.length > 0) {
+                return { defaultValue: wallOptions[0].value, options: wallOptions };
+              }
+            }
+            if (keyName === 'doorType' && d?.doorTypes && typeof d.doorTypes === 'object') {
+              const dtOptions: EnumFieldOption[] = [
+                { value: '', label: 'Custom (None)' },
+                ...Object.entries(d.doorTypes).map(([name, def]: [string, any]) => ({
+                  value: name,
+                  label: def?.label ? `${name} — ${def.label}` : name,
+                })),
+              ];
+              return { defaultValue: '', allowUnset: true, options: dtOptions };
+            }
+            return undefined;
+          };
+
           return (
             <div>
               <Show when={warningsForShape().length > 0}>
@@ -236,6 +260,24 @@ export function DacInspector() {
                 <span style={inspectorStyles.metaLabel}>ID</span>
                 <span style={inspectorStyles.metaValue}>{currentId}</span>
               </div>
+              <Show when={isDoorGizmoType(shape()?.type)}>
+                <div style={{ display: 'flex', gap: '8px', "margin-bottom": '12px' }}>
+                  <button
+                    data-inspector-action="flip-door-swing"
+                    onClick={() => builder().plan.flipDoorSwing(currentId)}
+                    style={{ flex: 1, padding: '6px 8px', "border-radius": '6px', border: '1px solid var(--app-border, #475569)', background: 'var(--app-bg-panel, #1e293b)', color: 'var(--app-text, #f8fafc)', "font-size": '11px', cursor: 'pointer' }}
+                  >
+                    Flip Swing
+                  </button>
+                  <button
+                    data-inspector-action="flip-door-hinge"
+                    onClick={() => builder().plan.flipDoorHinge(currentId)}
+                    style={{ flex: 1, padding: '6px 8px', "border-radius": '6px', border: '1px solid var(--app-border, #475569)', background: 'var(--app-bg-panel, #1e293b)', color: 'var(--app-text, #f8fafc)', "font-size": '11px', cursor: 'pointer' }}
+                  >
+                    Flip Hinge
+                  </button>
+                </div>
+              </Show>
               <div style={{ "margin-top": '16px' }}>
                 <For each={keys()}>
                   {(key) => (
@@ -245,6 +287,7 @@ export function DacInspector() {
                       currentId={currentId}
                       updateShape={updateShape}
                       resolvedParams={resolvedParams}
+                      dynamicOptions={() => getDynamicOptions(key)}
                     />
                   )}
                 </For>

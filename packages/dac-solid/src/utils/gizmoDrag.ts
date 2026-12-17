@@ -1,6 +1,7 @@
 import { resolveScaleMultiplier } from '@aeckit/dac-json-solver';
 import { computeNextConstructLength, toFiniteNumber } from './gizmoMath';
 import {
+  isDoorGizmoType,
   isGridGizmoType,
   isLinearArrayGizmoType,
   isWallGizmoType,
@@ -8,6 +9,7 @@ import {
   usesCenterCoordinates,
 } from './gizmoCapabilities';
 import { snapPlanPoint } from './planSnap';
+import { computeResizedDoorWidth, computeSlidDoorOffset } from './doorSnap';
 
 export interface GizmoDragInitialState {
   x: number;
@@ -58,6 +60,11 @@ export interface ApplyGizmoDragParams {
     y: number,
     options?: { moveConnectedCorners?: boolean; isTransient?: boolean }
   ) => void;
+  moveDoorAlongWall?: (
+    id: string,
+    nextOffset: number,
+    options?: { isTransient?: boolean }
+  ) => void;
   updateShape: (id: string, properties: any, isTransient?: boolean) => void;
 }
 
@@ -77,6 +84,7 @@ export function applyGizmoDragDelta({
   shiftKey = false,
   altKey = false,
   moveWallEndpoint,
+  moveDoorAlongWall,
   updateShape,
 }: ApplyGizmoDragParams): void {
   const isCircleShape = shape.type === 'Circle' || shape.type === 'CAD::Shape::Circle';
@@ -85,6 +93,48 @@ export function applyGizmoDragDelta({
   const isDimShape = shape.type === 'Dimension' || shape.type === 'CAD::Annotation::Dimension';
   const isWallShape = isWallGizmoType(shape.type);
   const isGridShape = isGridGizmoType(shape.type);
+  const isDoorShape = isDoorGizmoType(shape.type);
+
+  if (mode === 'door-slide' || (mode === 'move' && isDoorShape)) {
+    const nextOffset = computeSlidDoorOffset({
+      door: shape,
+      doc,
+      initialOffset: initial.offset,
+      dx,
+      dy,
+      globalParams,
+      shiftKey,
+    });
+    if (moveDoorAlongWall) {
+      moveDoorAlongWall(shape.componentId, nextOffset, { isTransient: true });
+    } else {
+      updateShape(shape.componentId, { offset: nextOffset }, true);
+    }
+    return;
+  }
+
+  if (mode === 'door-width-start' || mode === 'door-width-end') {
+    const fallbackWidth =
+      initial.w > 0
+        ? initial.w
+        : toFiniteNumber(
+            shape.doorType ? doc?.doorTypes?.[shape.doorType]?.width : undefined,
+            globalParams,
+            36
+          );
+    const nextWidth = computeResizedDoorWidth({
+      door: shape,
+      doc,
+      initialWidth: fallbackWidth,
+      end: mode === 'door-width-start' ? 'start' : 'end',
+      dx,
+      dy,
+      globalParams,
+      shiftKey,
+    });
+    updateShape(shape.componentId, { width: nextWidth }, true);
+    return;
+  }
 
   if (mode === 'move') {
     if (isLineShape || isDimShape || isWallShape) {

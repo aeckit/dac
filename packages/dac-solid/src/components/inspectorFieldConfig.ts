@@ -15,6 +15,12 @@ export const SHAPE_DEFAULT_FIELDS: Record<string, string[]> = {
     'justification', 'exteriorSide', 'justificationOffset', 'fill', 'hatch', 'color', 'strokeWidth',
   ],
   Grid: ['label', 'orientation', 'position', 'start', 'end', 'bubbles', 'overhang', 'color'],
+  Door: [
+    'hostWallId', 'doorType', 'width', 'doorStyle', 'offset', 'offsetFrom', 'anchor',
+    'swingSide', 'hingeSide', 'swingAngle', 'leafThickness', 'frameWidth',
+    'showThreshold', 'tag', 'constructId', 'color', 'strokeWidth',
+  ],
+  Arc: ['cx', 'cy', 'r', 'startAngle', 'endAngle', 'sweepDirection', 'color', 'strokeWidth', 'strokeDasharray'],
 };
 
 export const WALL_JUSTIFICATION_OPTIONS: EnumFieldOption[] = [
@@ -87,6 +93,57 @@ export const ENUM_FIELD_OPTIONS: Record<string, { defaultValue: string; allowUns
       { value: 'start', label: 'Start Only' },
       { value: 'end', label: 'End Only' },
       { value: 'none', label: 'None' },
+    ],
+  },
+  doorStyle: {
+    defaultValue: '',
+    allowUnset: true,
+    options: [
+      { value: '', label: 'Inherit (Door Type / Single)' },
+      { value: 'single', label: 'Single Swing' },
+      { value: 'double', label: 'Double Swing' },
+      { value: 'sliding', label: 'Sliding / Bypass' },
+      { value: 'pocket', label: 'Pocket' },
+      { value: 'casedOpening', label: 'Cased Opening' },
+    ],
+  },
+  swingSide: {
+    defaultValue: 'inward',
+    options: [
+      { value: 'inward', label: 'Inward' },
+      { value: 'outward', label: 'Outward' },
+      { value: 'left', label: 'Left of Wall' },
+      { value: 'right', label: 'Right of Wall' },
+    ],
+  },
+  hingeSide: {
+    defaultValue: 'start',
+    options: [
+      { value: 'start', label: 'Wall Start Side' },
+      { value: 'end', label: 'Wall End Side' },
+    ],
+  },
+  offsetFrom: {
+    defaultValue: 'center',
+    options: [
+      { value: 'center', label: 'Wall Center' },
+      { value: 'start', label: 'Wall Start' },
+      { value: 'end', label: 'Wall End' },
+    ],
+  },
+  anchor: {
+    defaultValue: 'center',
+    options: [
+      { value: 'center', label: 'Door Center' },
+      { value: 'start', label: 'Start Jamb' },
+      { value: 'end', label: 'End Jamb' },
+    ],
+  },
+  sweepDirection: {
+    defaultValue: 'ccw',
+    options: [
+      { value: 'ccw', label: 'Counter-Clockwise (CCW)' },
+      { value: 'cw', label: 'Clockwise (CW)' },
     ],
   },
 };

@@ -61,12 +61,23 @@ export function useDac() {
       case 'Rectangle': newShape = b.addRectangle(options); break;
       case 'Line': newShape = b.addLine(options); break;
       case 'Circle': newShape = b.addCircle(options); break;
+      case 'Arc': newShape = b.addArc(options); break;
       case 'Text': newShape = b.addText(options); break;
       case 'Leader': newShape = b.addLeader(options); break;
       case 'Dimension': newShape = b.addDimension(options); break;
       case 'Polyline': newShape = b.addPolyline(options?.points || [[0, 0], [4, 0], [4, 2]], options); break;
       case 'Wall': newShape = b.addWall(options); break;
       case 'Grid': newShape = b.addGrid(options); break;
+      case 'Door': {
+        const current = selectedShape();
+        const hostWallId =
+          options?.hostWallId ||
+          (current && (current.type === 'CAD::Plan::Wall' || current.type === 'Wall')
+            ? current.componentId
+            : undefined);
+        newShape = b.addDoor({ ...options, ...(hostWallId ? { hostWallId } : {}) });
+        break;
+      }
       default:
         newShape = b.addShapeToTarget({ type, ...options });
         break;

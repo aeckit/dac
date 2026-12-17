@@ -34,6 +34,13 @@ export function DacToolbar() {
               <line x1="12" y1="8" x2="12" y2="21" stroke-dasharray="3 2"></line>
             </svg>
           </button>
+          <button style={buttonStyle} onClick={() => { try { addShape('Door', { width: 36, doorStyle: 'single' }); } catch {} }} title="Door (hosted on selected or first wall)" data-toolbar-action="add-door">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="4" y1="20" x2="4" y2="6"></line>
+              <path d="M 4 6 A 14 14 0 0 1 18 20"></path>
+              <line x1="2" y1="20" x2="20" y2="20"></line>
+            </svg>
+          </button>
         </Show>
         <button style={buttonStyle} onClick={() => addShape('Rectangle', { width: 4, height: 2 })} title="Rectangle">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect></svg>

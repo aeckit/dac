@@ -6,6 +6,7 @@ import {
   supportsEightWayResize,
   isWallGizmoType,
   isGridGizmoType,
+  isDoorGizmoType,
 } from '../utils/gizmoCapabilities';
 
 const flush = () => new Promise((r) => setTimeout(r, 30));
@@ -36,12 +37,15 @@ describe('@aeckit/dac-solid CAD::Plan UI integration', () => {
     ],
   };
 
-  it('excludes Wall and Grid from 8-way resize and identifies their gizmo types', () => {
+  it('excludes Wall, Grid, and Door from 8-way resize and identifies their gizmo types', () => {
     expect(supportsEightWayResize('CAD::Plan::Wall')).toBe(false);
     expect(supportsEightWayResize('Wall')).toBe(false);
     expect(supportsEightWayResize('CAD::Plan::Grid')).toBe(false);
+    expect(supportsEightWayResize('CAD::Plan::Door')).toBe(false);
+    expect(supportsEightWayResize('Door')).toBe(false);
     expect(isWallGizmoType('CAD::Plan::Wall')).toBe(true);
     expect(isGridGizmoType('CAD::Plan::Grid')).toBe(true);
+    expect(isDoorGizmoType('CAD::Plan::Door')).toBe(true);
   });
 
   it('renders CAD::Plan in DacCanvas with grids and walls and shows PlanDefaultsInspector', async () => {
@@ -78,11 +82,13 @@ describe('@aeckit/dac-solid CAD::Plan UI integration', () => {
     await flush();
     expect(dacApi!.doc().wallDefaults.exteriorJustification).toBe('coreExterior');
 
-    // Toolbar displays Wall & Grid tools for CAD::Plan
+    // Toolbar displays Wall, Grid & Door tools for CAD::Plan
     const addWallBtn = container.querySelector('[data-toolbar-action="add-wall"]') as HTMLButtonElement | null;
     const addGridBtn = container.querySelector('[data-toolbar-action="add-grid"]') as HTMLButtonElement | null;
+    const addDoorBtn = container.querySelector('[data-toolbar-action="add-door"]') as HTMLButtonElement | null;
     expect(addWallBtn).not.toBeNull();
     expect(addGridBtn).not.toBeNull();
+    expect(addDoorBtn).not.toBeNull();
 
     // Selecting wall resolves {grids.A} -> 12 in PropertyField and shows justification select
     dacApi!.selectShape('w_north');
@@ -90,6 +96,19 @@ describe('@aeckit/dac-solid CAD::Plan UI integration', () => {
     expect(container.textContent).toContain('↳ Resolved:');
     expect(container.textContent).toContain('12');
     expect(container.querySelector('[data-property-select="justification"]')).not.toBeNull();
+
+    // Clicking Door toolbar button adds a door hosted on the selected wall and shows Door inspector controls
+    addDoorBtn!.click();
+    await flush();
+    expect(container.querySelector('[data-property-select="hostWallId"]')).not.toBeNull();
+    expect(container.querySelector('[data-property-select="swingSide"]')).not.toBeNull();
+    const flipSwingBtn = container.querySelector('[data-inspector-action="flip-door-swing"]') as HTMLButtonElement | null;
+    expect(flipSwingBtn).not.toBeNull();
+    flipSwingBtn!.click();
+    await flush();
+    const addedDoor = dacApi!.doc().geometry.find((g: any) => g.type === 'CAD::Plan::Door');
+    expect(addedDoor.hostWallId).toBe('w_north');
+    expect(addedDoor.swingSide).toBe('outward');
 
     dispose();
     container.remove();
