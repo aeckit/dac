@@ -4,6 +4,48 @@ import { ViewportOperations } from './operations/ViewportOperations';
 import { ComponentOperations } from './operations/ComponentOperations';
 import { GeometryPrimitiveSchema, generateId } from '@aeckit/dac-schema';
 
+const XY_ORIGIN_TYPES = new Set([
+  'Rectangle',
+  'CAD::Shape::Rectangle',
+  'Text',
+  'CAD::Annotation::Text',
+  'Leader',
+  'CAD::Annotation::Leader',
+  'Image',
+  'CAD::Shape::Image',
+  'CAD::Annotation::Image',
+  'ConstructReference',
+]);
+
+const CENTER_ORIGIN_TYPES = new Set([
+  'Circle',
+  'CAD::Shape::Circle',
+  'Polygon',
+  'CAD::Shape::Polygon',
+  'ArcText',
+  'CAD::Annotation::ArcText',
+]);
+
+const DIMENSION_TYPES = new Set([
+  'Dimension',
+  'CAD::Annotation::Dimension',
+]);
+
+function applyDefaultCoordinates(shape: any, defaultOffset: number): void {
+  if (XY_ORIGIN_TYPES.has(shape.type)) {
+    if (shape.x === undefined) shape.x = defaultOffset;
+    if (shape.y === undefined) shape.y = defaultOffset;
+  } else if (CENTER_ORIGIN_TYPES.has(shape.type)) {
+    if (shape.cx === undefined) shape.cx = defaultOffset;
+    if (shape.cy === undefined) shape.cy = defaultOffset;
+  } else if (DIMENSION_TYPES.has(shape.type)) {
+    if (shape.x1 === undefined) shape.x1 = defaultOffset;
+    if (shape.y1 === undefined) shape.y1 = defaultOffset;
+    if (shape.x2 === undefined) shape.x2 = defaultOffset + 4;
+    if (shape.y2 === undefined) shape.y2 = defaultOffset;
+  }
+}
+
 export class JsonBuilder extends EventTarget {
   private document: any = null;
   private nestedDocs: Map<string, any> = new Map();
@@ -76,22 +118,7 @@ export class JsonBuilder extends EventTarget {
     }
     
     const defaultOffset = targetDoc.geometry.length * 0.5;
-    const isLine = shape.type === 'Line' || shape.type === 'CAD::Shape::Line';
-    const isCircle = shape.type === 'Circle' || shape.type === 'CAD::Shape::Circle';
-    const isDimension = shape.type === 'Dimension' || shape.type === 'CAD::Annotation::Dimension';
-    const isPolyline = shape.type === 'Polyline' || shape.type === 'CAD::Shape::Polyline';
-    if (!isLine && !isCircle && !isDimension && !isPolyline) {
-      if (shape.x === undefined) shape.x = defaultOffset;
-      if (shape.y === undefined) shape.y = defaultOffset;
-    } else if (isCircle) {
-      if (shape.cx === undefined) shape.cx = defaultOffset;
-      if (shape.cy === undefined) shape.cy = defaultOffset;
-    } else if (isDimension) {
-      if (shape.x1 === undefined) shape.x1 = defaultOffset;
-      if (shape.y1 === undefined) shape.y1 = defaultOffset;
-      if (shape.x2 === undefined) shape.x2 = defaultOffset + 4;
-      if (shape.y2 === undefined) shape.y2 = defaultOffset;
-    }
+    applyDefaultCoordinates(shape, defaultOffset);
     
     // Parse through schema to strip invalid fields and inject defaults
     const parsedShape = GeometryPrimitiveSchema.parse(shape);

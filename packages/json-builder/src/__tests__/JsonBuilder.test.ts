@@ -153,4 +153,22 @@ describe('@aeckit/dac-json-builder mutation engine', () => {
     const updated = builder.getDocument() as any;
     expect(updated.geometry[0].width).toBe(7.25);
   });
+
+  it('does not inject stray x/y coordinates onto non-XY shape types', () => {
+    const doc: DetailDocument = {
+      type: 'CAD::Detail',
+      version: '1.0',
+      scale: '1:1',
+      geometry: []
+    };
+
+    builder.setDocument(doc);
+    const custom = builder.addShapeToTarget({
+      type: 'CAD::Custom::NonXY',
+      componentId: 'custom_1',
+      value: 42
+    });
+    expect(custom.x).toBeUndefined();
+    expect(custom.y).toBeUndefined();
+  });
 });
