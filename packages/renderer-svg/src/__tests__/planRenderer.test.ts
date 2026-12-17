@@ -106,4 +106,32 @@ describe('CAD::Plan SVG rendering', () => {
     expect(thumb).toContain('data-component-id="w_north"');
     expect(thumb).toContain('hatch-wall-cut');
   });
+
+  it('renders hosted CAD::Plan::Door openings with cut walls, swing arcs, and door tags', () => {
+    const planWithDoor: PlanDocument = {
+      ...samplePlan,
+      geometry: [
+        ...samplePlan.geometry,
+        {
+          type: 'CAD::Plan::Door',
+          componentId: 'door_entry',
+          hostWallId: 'w_south',
+          width: 36,
+          offset: 0,
+          offsetFrom: 'center',
+          swingSide: 'inward',
+          hingeSide: 'start',
+          tag: 'D1',
+        },
+      ],
+    };
+
+    const { svg, warnings } = renderPlan(planWithDoor);
+    expect(warnings).toHaveLength(0);
+    expect(svg).toContain('data-component-id="door_entry"');
+    expect(svg).toContain('data-component-type="Door"');
+    expect(svg).toContain('<path d="M ');
+    expect(svg).toContain(' A ');
+    expect(svg).toContain('>D1</text>');
+  });
 });
