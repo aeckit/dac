@@ -10,8 +10,10 @@ import {
 import {
   GridSchema,
   WallSchema,
+  DoorSchema,
   type GridPrimitive,
   type WallPrimitive,
+  type DoorPrimitive,
 } from './planPrimitives';
 
 export const RectangleSchema = BaseShapeSchema.extend({
@@ -196,6 +198,7 @@ export type GeometryPrimitive =
   | PolylinePrimitive
   | GridPrimitive
   | WallPrimitive
+  | DoorPrimitive
   | z.infer<typeof TextSchema>
   | ArcTextPrimitive
   | z.infer<typeof DimensionSchema>
@@ -235,6 +238,7 @@ export const GeometryPrimitiveSchema: z.ZodType<GeometryPrimitive> = z.union([
   PolylineSchema,
   GridSchema,
   WallSchema,
+  DoorSchema,
   TextSchema,
   ArcTextSchema,
   DimensionSchema,

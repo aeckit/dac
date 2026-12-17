@@ -58,3 +58,46 @@ export const WallSchema = BaseShapeSchema.extend({
   hatch: z.string().optional(),
 }).strict();
 export type WallPrimitive = z.infer<typeof WallSchema>;
+
+export const DoorStyleSchema = z.enum([
+  'single',
+  'double',
+  'sliding',
+  'pocket',
+  'casedOpening',
+]);
+export type DoorStyle = z.infer<typeof DoorStyleSchema>;
+
+export const DoorSwingSideSchema = z.enum(['inward', 'outward', 'left', 'right']);
+export type DoorSwingSide = z.infer<typeof DoorSwingSideSchema>;
+
+export const DoorHingeSideSchema = z.enum(['start', 'end']);
+export type DoorHingeSide = z.infer<typeof DoorHingeSideSchema>;
+
+export const DoorOffsetFromSchema = z.enum(['start', 'end', 'center']);
+export type DoorOffsetFrom = z.infer<typeof DoorOffsetFromSchema>;
+
+export const DoorAnchorSchema = z.enum(['center', 'start', 'end']);
+export type DoorAnchor = z.infer<typeof DoorAnchorSchema>;
+
+export const DoorSchema = BaseShapeSchema.extend({
+  type: z.union([z.literal('CAD::Plan::Door'), z.literal('Door')]),
+  hostWallId: z.string(),
+  doorType: z.string().optional(),
+  constructId: z.string().optional(),
+  parameterOverrides: z.record(z.any()).optional(),
+  offset: NumOrExprSchema.default(0),
+  offsetFrom: DoorOffsetFromSchema.default('center'),
+  anchor: DoorAnchorSchema.default('center'),
+  width: NumOrExprSchema.optional(),
+  doorStyle: DoorStyleSchema.optional(),
+  swingSide: DoorSwingSideSchema.default('inward'),
+  hingeSide: DoorHingeSideSchema.default('start'),
+  swingAngle: NumOrExprSchema.optional(),
+  leafThickness: NumOrExprSchema.optional(),
+  frameWidth: NumOrExprSchema.optional(),
+  showThreshold: z.boolean().optional(),
+  tag: z.string().optional(),
+  swingDasharray: z.string().optional(),
+}).strict();
+export type DoorPrimitive = z.infer<typeof DoorSchema>;

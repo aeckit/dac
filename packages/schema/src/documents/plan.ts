@@ -4,6 +4,7 @@ import { ParameterDefinitionSchema } from '../parameters';
 import { GeometryPrimitiveSchema } from '../primitives';
 import { DocumentMetadataSchema } from '../metadata';
 import {
+  DoorStyleSchema,
   WallExteriorSideSchema,
   WallJustificationSchema,
   WallRoleSchema,
@@ -44,6 +45,20 @@ export const WallTypeSchema = z.object({
 }).strict();
 export type WallType = z.infer<typeof WallTypeSchema>;
 
+export const DoorTypeSchema = z.object({
+  label: z.string().optional(),
+  width: NumOrExprSchema.optional(),
+  doorStyle: DoorStyleSchema.optional(),
+  swingAngle: NumOrExprSchema.optional(),
+  leafThickness: NumOrExprSchema.optional(),
+  frameWidth: NumOrExprSchema.optional(),
+  showThreshold: z.boolean().optional(),
+  swingDasharray: z.string().optional(),
+  constructId: z.string().optional(),
+  parameterOverrides: z.record(z.any()).optional(),
+}).strict();
+export type DoorType = z.infer<typeof DoorTypeSchema>;
+
 export const PlanDocumentSchema = z.object({
   type: z.literal('CAD::Plan'),
   version: z.string(),
@@ -52,6 +67,7 @@ export const PlanDocumentSchema = z.object({
   parameters: z.record(ParameterDefinitionSchema).optional(),
   wallDefaults: WallDefaultsSchema.optional(),
   wallTypes: z.record(WallTypeSchema).optional(),
+  doorTypes: z.record(DoorTypeSchema).optional(),
   geometry: z.array(GeometryPrimitiveSchema),
 }).passthrough();
 export type PlanDocument = z.infer<typeof PlanDocumentSchema>;
