@@ -63,6 +63,18 @@ export function useWorkspace() {
       defaultContent = { ...defaultContent, paperSize: 'ARCH_D', viewports: [], titleblocks: [], geometry: [] };
     } else if (type === 'CAD::Project') {
       defaultContent = { ...defaultContent, sheets: [] };
+    } else if (type === 'CAD::Plan') {
+      defaultContent = {
+        ...defaultContent,
+        scale: '1/4"=1\'-0"',
+        wallDefaults: {
+          exteriorJustification: 'exteriorFace',
+          interiorJustification: 'center',
+          exteriorSide: 'auto',
+          defaultThickness: 5.5,
+        },
+        geometry: [],
+      };
     } else {
       defaultContent = { ...defaultContent, scale: '1:1', geometry: [] };
     }

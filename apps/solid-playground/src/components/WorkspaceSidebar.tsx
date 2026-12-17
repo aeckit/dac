@@ -19,6 +19,11 @@ function FileIcon(props: { type: string, color: string }) {
           <line x1="3" y1="9" x2="21" y2="9"></line>
           <line x1="9" y1="21" x2="9" y2="9"></line>
         </Match>
+        <Match when={props.type === 'CAD::Plan'}>
+          <rect x="3" y="3" width="18" height="18" rx="1"></rect>
+          <line x1="3" y1="12" x2="14" y2="12"></line>
+          <line x1="14" y1="3" x2="14" y2="21"></line>
+        </Match>
         <Match when={props.type === 'CAD::Detail'}>
           <circle cx="12" cy="12" r="10"></circle>
           <line x1="22" y1="12" x2="18" y2="12"></line>
@@ -137,6 +142,7 @@ export function WorkspaceSidebar(props: {
         const type = props.files[k]?.type || 'Unknown';
         let displayType = type.replace('CAD::', '');
         if (displayType === 'SheetConfiguration') displayType = 'Sheets';
+        else if (displayType === 'Plan') displayType = 'Plans';
         else if (displayType === 'Detail') displayType = 'Details';
         else if (displayType === 'Project') displayType = 'Projects';
         else if (displayType === 'TitleBlock') displayType = 'Title Blocks';
@@ -168,6 +174,7 @@ export function WorkspaceSidebar(props: {
             {showAddMenu() && (
               <div style={{ position: 'absolute', top: '100%', right: 0, "background-color": 'var(--app-bg-main)', border: '1px solid var(--app-border)', "border-radius": '4px', "box-shadow": '0 4px 12px rgba(0,0,0,0.1)', "z-index": 100, width: '150px', "margin-top": '4px', "font-size": '13px' }}>
                 <div onClick={() => handleAdd('CAD::SheetConfiguration')} style={{ padding: '8px 12px', cursor: 'pointer', "border-bottom": '1px solid var(--app-border)' }}>Sheet</div>
+                <div onClick={() => handleAdd('CAD::Plan')} style={{ padding: '8px 12px', cursor: 'pointer', "border-bottom": '1px solid var(--app-border)' }}>Plan</div>
                 <div onClick={() => handleAdd('CAD::Detail')} style={{ padding: '8px 12px', cursor: 'pointer', "border-bottom": '1px solid var(--app-border)' }}>Detail</div>
                 <div onClick={() => handleAdd('CAD::Project')} style={{ padding: '8px 12px', cursor: 'pointer', "border-bottom": '1px solid var(--app-border)' }}>Project</div>
                 <div onClick={() => handleAdd('CAD::TitleBlock')} style={{ padding: '8px 12px', cursor: 'pointer' }}>TitleBlock</div>

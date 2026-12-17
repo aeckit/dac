@@ -1,0 +1,189 @@
+{
+  "type": "CAD::Plan",
+  "version": "1.0",
+  "scale": "1/4\"=1'-0\"",
+  "metadata": {
+    "title": "Sample Studio Floor Plan",
+    "description": "Parametric plan view with structural grids and exterior-face-justified walls"
+  },
+  "parameters": {
+    "buildingWidth": {
+      "label": "Building Width (in)",
+      "type": "number",
+      "default": 360,
+      "min": 144,
+      "max": 600,
+      "step": 12
+    },
+    "buildingDepth": {
+      "label": "Building Depth (in)",
+      "type": "number",
+      "default": 240,
+      "min": 120,
+      "max": 480,
+      "step": 12
+    }
+  },
+  "wallDefaults": {
+    "exteriorJustification": "exteriorFace",
+    "interiorJustification": "center",
+    "exteriorSide": "auto",
+    "defaultThickness": 5.5
+  },
+  "wallTypes": {
+    "ext_2x6": {
+      "label": "2x6 Exterior Framed Wall",
+      "defaultRole": "exterior",
+      "layers": [
+        {
+          "name": "Sheathing",
+          "role": "sheathing",
+          "thickness": 0.5,
+          "fill": "rgba(148, 163, 184, 0.15)",
+          "strokeWidth": 1
+        },
+        {
+          "name": "2x6 Stud Core",
+          "role": "core",
+          "thickness": 5.5,
+          "fill": "rgba(148, 163, 184, 0.25)",
+          "hatch": "WallCut",
+          "strokeWidth": 2
+        },
+        {
+          "name": "Gypsum Board",
+          "role": "finishInterior",
+          "thickness": 0.5,
+          "fill": "rgba(226, 232, 240, 0.1)",
+          "strokeWidth": 1
+        }
+      ]
+    },
+    "int_2x4": {
+      "label": "2x4 Interior Partition",
+      "defaultRole": "interior",
+      "layers": [
+        {
+          "name": "2x4 Partition",
+          "role": "core",
+          "thickness": 4.5,
+          "fill": "rgba(148, 163, 184, 0.18)",
+          "hatch": "WallCut",
+          "strokeWidth": 1.5
+        }
+      ]
+    }
+  },
+  "geometry": [
+    {
+      "type": "CAD::Plan::Grid",
+      "componentId": "grid_a",
+      "label": "A",
+      "orientation": "vertical",
+      "position": 0,
+      "bubbles": "both"
+    },
+    {
+      "type": "CAD::Plan::Grid",
+      "componentId": "grid_b",
+      "label": "B",
+      "orientation": "vertical",
+      "position": "{parameters.buildingWidth} / 2",
+      "bubbles": "both"
+    },
+    {
+      "type": "CAD::Plan::Grid",
+      "componentId": "grid_c",
+      "label": "C",
+      "orientation": "vertical",
+      "position": "{parameters.buildingWidth}",
+      "bubbles": "both"
+    },
+    {
+      "type": "CAD::Plan::Grid",
+      "componentId": "grid_1",
+      "label": "1",
+      "orientation": "horizontal",
+      "position": 0,
+      "bubbles": "both"
+    },
+    {
+      "type": "CAD::Plan::Grid",
+      "componentId": "grid_2",
+      "label": "2",
+      "orientation": "horizontal",
+      "position": "{parameters.buildingDepth}",
+      "bubbles": "both"
+    },
+    {
+      "type": "CAD::Plan::Wall",
+      "componentId": "wall_west",
+      "role": "exterior",
+      "wallType": "ext_2x6",
+      "x1": "{grids.A}",
+      "y1": "{grids.1}",
+      "x2": "{grids.A}",
+      "y2": "{grids.2}"
+    },
+    {
+      "type": "CAD::Plan::Wall",
+      "componentId": "wall_north",
+      "role": "exterior",
+      "wallType": "ext_2x6",
+      "x1": "{grids.A}",
+      "y1": "{grids.2}",
+      "x2": "{grids.C}",
+      "y2": "{grids.2}"
+    },
+    {
+      "type": "CAD::Plan::Wall",
+      "componentId": "wall_east",
+      "role": "exterior",
+      "wallType": "ext_2x6",
+      "x1": "{grids.C}",
+      "y1": "{grids.2}",
+      "x2": "{grids.C}",
+      "y2": "{grids.1}"
+    },
+    {
+      "type": "CAD::Plan::Wall",
+      "componentId": "wall_south",
+      "role": "exterior",
+      "wallType": "ext_2x6",
+      "x1": "{grids.C}",
+      "y1": "{grids.1}",
+      "x2": "{grids.A}",
+      "y2": "{grids.1}"
+    },
+    {
+      "type": "CAD::Plan::Wall",
+      "componentId": "wall_partition_center",
+      "role": "interior",
+      "wallType": "int_2x4",
+      "x1": "{grids.B}",
+      "y1": "{grids.1}",
+      "x2": "{grids.B}",
+      "y2": "{grids.2}"
+    },
+    {
+      "type": "CAD::Annotation::Dimension",
+      "componentId": "dim_width",
+      "x1": "{grids.A}",
+      "y1": "{grids.2}",
+      "x2": "{grids.C}",
+      "y2": "{grids.2}",
+      "offset": 24,
+      "format": "architectural"
+    },
+    {
+      "type": "CAD::Annotation::Dimension",
+      "componentId": "dim_depth",
+      "x1": "{grids.A}",
+      "y1": "{grids.1}",
+      "x2": "{grids.A}",
+      "y2": "{grids.2}",
+      "offset": 24,
+      "format": "architectural"
+    }
+  ]
+}
