@@ -1,4 +1,5 @@
 export * from './drawers';
+export * from './arc';
 export * from './arcText';
 export * from './svgUtils';
 export * from './defs';

@@ -3,6 +3,7 @@ import { computeFilletedPolylinePath } from './polylinePath';
 import { escapeXml, resolveStrokeWidth, resolveHitAreaStrokeWidth, resolveFontSize, buildTypographyStyleAttr } from './svgUtils';
 import { resolveClosedFillAndHatch } from './hatches';
 import { drawArcText } from './arcText';
+import { drawArc } from './arc';
 
 export type ShapeDrawer = (
   shape: SolvedPrimitive,
@@ -386,6 +387,7 @@ export const L1_REGISTRY: Record<string, ShapeDrawer> = {
   // Fully Qualified Types
   "CAD::Shape::Line": drawLine,
   "CAD::Shape::Circle": drawCircle,
+  "CAD::Shape::Arc": drawArc,
   "CAD::Shape::Rectangle": drawRectangle,
   "CAD::Shape::Polyline": drawPolyline,
   "CAD::Annotation::Dimension": drawDimension,
@@ -398,6 +400,7 @@ export const L1_REGISTRY: Record<string, ShapeDrawer> = {
   // Strict Schema Aliases (PascalCase)
   "Line": drawLine,
   "Circle": drawCircle,
+  "Arc": drawArc,
   "Rectangle": drawRectangle,
   "Polyline": drawPolyline,
   "Dimension": drawDimension,
@@ -407,4 +410,4 @@ export const L1_REGISTRY: Record<string, ShapeDrawer> = {
   "Image": drawImage,
 };
 
-export { drawArcText };
+export { drawArcText, drawArc };
