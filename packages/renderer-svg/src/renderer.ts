@@ -1,5 +1,5 @@
-import type { SolvedGroup, SolvedDetailLayout, SolvedSheetLayout, DetailDocument, SheetConfiguration, TitleBlockDocument, ConstructDocument } from '@aeckit/dac-json-solver';
-import { solveDetailDocument, solveSheetDocument } from '@aeckit/dac-json-solver';
+import type { SolvedGroup, SolvedDetailLayout, SolvedPlanLayout, SolvedSheetLayout, DetailDocument, PlanDocument, SheetConfiguration, TitleBlockDocument, ConstructDocument } from '@aeckit/dac-json-solver';
+import { solveDetailDocument, solvePlanDocument, solveSheetDocument } from '@aeckit/dac-json-solver';
 import { L1_REGISTRY } from './drawers';
 import { getDefs } from './defs';
 import { getStyles } from './styles';
@@ -89,6 +89,44 @@ export function renderSolvedDetail(layout: SolvedDetailLayout, isInteractive = t
       <rect x="-5000" y="-5000" width="10000" height="10000" class="blueprint-bg" />
       <rect x="-5000" y="-5000" width="10000" height="10000" fill="url(#infinite-grid)" />
       <g class="drawing-extents" transform="translate(1, 1) scale(${scaleMultiplier})">
+        ${originIndicator}
+        ${geometries}
+      </g>
+      ${getStyles(theme)}
+    </svg>
+  `;
+}
+
+/**
+ * Renders a full SolvedPlanLayout into a standalone SVG string using dynamic plan bounds
+ */
+export function renderSolvedPlan(layout: SolvedPlanLayout, isInteractive = true, theme?: CadTheme): string {
+  const { scaleMultiplier, bounds, groups } = layout;
+  const geometries = renderSolvedGroups(groups, scaleMultiplier, 0, isInteractive);
+  const originIndicator = getOriginIndicator(0, scaleMultiplier);
+
+  const paperPad = 1.0;
+  const contentW = bounds.hasGeometry ? bounds.width * scaleMultiplier : 10;
+  const contentH = bounds.hasGeometry ? bounds.height * scaleMultiplier : 7;
+  const vbW = Math.max(contentW + paperPad * 2, 12);
+  const vbH = Math.max(contentH + paperPad * 2, 9);
+  const centerX = bounds.hasGeometry ? ((bounds.minX + bounds.maxX) / 2) * scaleMultiplier : 5;
+  const centerY = bounds.hasGeometry ? -((bounds.minY + bounds.maxY) / 2) * scaleMultiplier : -3.5;
+  const vbX = centerX - vbW / 2;
+  const vbY = centerY - vbH / 2;
+
+  return `
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="${vbX} ${vbY} ${vbW} ${vbH}" width="100%" height="100%" style="overflow: visible;">
+      ${getDefs(scaleMultiplier)}
+      <defs>
+        <pattern id="infinite-grid" width="1" height="1" patternUnits="userSpaceOnUse">
+          <line x1="0" y1="0" x2="1" y2="0" class="grid-line" />
+          <line x1="0" y1="0" x2="0" y2="1" class="grid-line" />
+        </pattern>
+      </defs>
+      <rect x="${vbX - 5000}" y="${vbY - 5000}" width="${vbW + 10000}" height="${vbH + 10000}" class="blueprint-bg" />
+      <rect x="${vbX - 5000}" y="${vbY - 5000}" width="${vbW + 10000}" height="${vbH + 10000}" fill="url(#infinite-grid)" />
+      <g class="drawing-extents" transform="scale(${scaleMultiplier})">
         ${originIndicator}
         ${geometries}
       </g>
@@ -224,12 +262,24 @@ export function renderDetail(
 }
 
 /**
+ * Drop-in convenience function to solve and render a PlanDocument
+ */
+export function renderPlan(
+  doc: PlanDocument,
+  constructResolver?: (id: string) => ConstructDocument | undefined,
+  theme?: CadTheme
+): { svg: string, warnings: any[] } {
+  const layout = solvePlanDocument(doc, constructResolver);
+  return { svg: renderSolvedPlan(layout, true, theme), warnings: layout.groups.flatMap(g => g.warnings || []) };
+}
+
+/**
  * Drop-in convenience function to solve and render a SheetConfiguration
  */
 export function renderSheet(
   sheet: SheetConfiguration,
   projectTitleBlockParams: Record<string, any> = {},
-  viewportsMap: Map<string, DetailDocument>,
+  viewportsMap: Map<string, DetailDocument | PlanDocument>,
   titleBlockDoc?: TitleBlockDocument,
   tbOffsetX = 0,
   tbOffsetY = 0,
