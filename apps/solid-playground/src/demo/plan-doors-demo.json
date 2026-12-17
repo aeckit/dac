@@ -1,0 +1,395 @@
+{
+  "type": "CAD::Plan",
+  "version": "1.0",
+  "scale": "1/4\"=1'-0\"",
+  "metadata": {
+    "title": "Architectural Plan — Walls & Doors Showcase",
+    "description": "Multi-room floor plan demonstrating exterior/interior walls, doorTypes, and all 5 door styles (single, double, sliding, pocket, cased opening)"
+  },
+  "parameters": {
+    "buildingWidth": {
+      "label": "Building Width (in)",
+      "type": "number",
+      "default": 384,
+      "min": 300,
+      "max": 600,
+      "step": 12
+    },
+    "buildingDepth": {
+      "label": "Building Depth (in)",
+      "type": "number",
+      "default": 264,
+      "min": 240,
+      "max": 480,
+      "step": 12
+    },
+    "entryDoorWidth": {
+      "label": "Entry Door Width (in)",
+      "type": "number",
+      "default": 36,
+      "min": 30,
+      "max": 48,
+      "step": 2
+    },
+    "patioDoorWidth": {
+      "label": "Patio Double Door Width (in)",
+      "type": "number",
+      "default": 72,
+      "min": 48,
+      "max": 96,
+      "step": 6
+    }
+  },
+  "wallDefaults": {
+    "exteriorJustification": "exteriorFace",
+    "interiorJustification": "center",
+    "exteriorSide": "auto",
+    "defaultThickness": 5.5
+  },
+  "wallTypes": {
+    "ext_2x6": {
+      "label": "2x6 Exterior Framed Wall",
+      "defaultRole": "exterior",
+      "layers": [
+        {
+          "name": "Sheathing",
+          "role": "sheathing",
+          "thickness": 0.5,
+          "fill": "rgba(148, 163, 184, 0.15)",
+          "strokeWidth": 1
+        },
+        {
+          "name": "2x6 Stud Core",
+          "role": "core",
+          "thickness": 5.5,
+          "fill": "rgba(148, 163, 184, 0.25)",
+          "hatch": "WallCut",
+          "strokeWidth": 2
+        },
+        {
+          "name": "Gypsum Board",
+          "role": "finishInterior",
+          "thickness": 0.5,
+          "fill": "rgba(226, 232, 240, 0.1)",
+          "strokeWidth": 1
+        }
+      ]
+    },
+    "int_2x4": {
+      "label": "2x4 Interior Partition",
+      "defaultRole": "interior",
+      "layers": [
+        {
+          "name": "2x4 Partition",
+          "role": "core",
+          "thickness": 4.5,
+          "fill": "rgba(148, 163, 184, 0.18)",
+          "hatch": "WallCut",
+          "strokeWidth": 1.5
+        }
+      ]
+    }
+  },
+  "doorTypes": {
+    "entry_3068": {
+      "label": "3'-0\" x 6'-8\" Exterior Entry",
+      "width": "{parameters.entryDoorWidth}",
+      "doorStyle": "single",
+      "frameWidth": 2,
+      "leafThickness": 1.75,
+      "showThreshold": true
+    },
+    "patio_6068": {
+      "label": "6'-0\" x 6'-8\" Double French Patio",
+      "width": "{parameters.patioDoorWidth}",
+      "doorStyle": "double",
+      "frameWidth": 2,
+      "leafThickness": 1.75,
+      "showThreshold": true
+    },
+    "int_2868": {
+      "label": "2'-8\" x 6'-8\" Interior Swing",
+      "width": 32,
+      "doorStyle": "single",
+      "frameWidth": 1.5,
+      "leafThickness": 1.5,
+      "showThreshold": false
+    },
+    "closet_5068": {
+      "label": "5'-0\" x 6'-8\" Sliding Bypass Closet",
+      "width": 60,
+      "doorStyle": "sliding",
+      "frameWidth": 1.5,
+      "leafThickness": 1.5,
+      "showThreshold": false
+    },
+    "bath_2468": {
+      "label": "2'-4\" x 6'-8\" Pocket Door",
+      "width": 28,
+      "doorStyle": "pocket",
+      "frameWidth": 1.5,
+      "leafThickness": 1.5,
+      "showThreshold": false
+    },
+    "arch_4068": {
+      "label": "4'-0\" Cased Opening",
+      "width": 48,
+      "doorStyle": "casedOpening",
+      "frameWidth": 1.5,
+      "showThreshold": false
+    }
+  },
+  "geometry": [
+    {
+      "type": "CAD::Plan::Grid",
+      "componentId": "grid_a",
+      "label": "A",
+      "orientation": "vertical",
+      "position": 0,
+      "bubbles": "both"
+    },
+    {
+      "type": "CAD::Plan::Grid",
+      "componentId": "grid_b",
+      "label": "B",
+      "orientation": "vertical",
+      "position": "{parameters.buildingWidth} / 2",
+      "bubbles": "both"
+    },
+    {
+      "type": "CAD::Plan::Grid",
+      "componentId": "grid_c",
+      "label": "C",
+      "orientation": "vertical",
+      "position": "{parameters.buildingWidth}",
+      "bubbles": "both"
+    },
+    {
+      "type": "CAD::Plan::Grid",
+      "componentId": "grid_1",
+      "label": "1",
+      "orientation": "horizontal",
+      "position": 0,
+      "bubbles": "both"
+    },
+    {
+      "type": "CAD::Plan::Grid",
+      "componentId": "grid_2",
+      "label": "2",
+      "orientation": "horizontal",
+      "position": 120,
+      "bubbles": "both"
+    },
+    {
+      "type": "CAD::Plan::Grid",
+      "componentId": "grid_3",
+      "label": "3",
+      "orientation": "horizontal",
+      "position": "{parameters.buildingDepth}",
+      "bubbles": "both"
+    },
+    {
+      "type": "CAD::Plan::Wall",
+      "componentId": "wall_west",
+      "role": "exterior",
+      "wallType": "ext_2x6",
+      "x1": "{grids.A}",
+      "y1": "{grids.1}",
+      "x2": "{grids.A}",
+      "y2": "{grids.3}"
+    },
+    {
+      "type": "CAD::Plan::Wall",
+      "componentId": "wall_north",
+      "role": "exterior",
+      "wallType": "ext_2x6",
+      "x1": "{grids.A}",
+      "y1": "{grids.3}",
+      "x2": "{grids.C}",
+      "y2": "{grids.3}"
+    },
+    {
+      "type": "CAD::Plan::Wall",
+      "componentId": "wall_east",
+      "role": "exterior",
+      "wallType": "ext_2x6",
+      "x1": "{grids.C}",
+      "y1": "{grids.3}",
+      "x2": "{grids.C}",
+      "y2": "{grids.1}"
+    },
+    {
+      "type": "CAD::Plan::Wall",
+      "componentId": "wall_south",
+      "role": "exterior",
+      "wallType": "ext_2x6",
+      "x1": "{grids.C}",
+      "y1": "{grids.1}",
+      "x2": "{grids.A}",
+      "y2": "{grids.1}"
+    },
+    {
+      "type": "CAD::Plan::Wall",
+      "componentId": "wall_center_spine",
+      "role": "interior",
+      "wallType": "int_2x4",
+      "x1": "{grids.B}",
+      "y1": "{grids.1}",
+      "x2": "{grids.B}",
+      "y2": "{grids.3}"
+    },
+    {
+      "type": "CAD::Plan::Wall",
+      "componentId": "wall_bath_divider",
+      "role": "interior",
+      "wallType": "int_2x4",
+      "x1": "{grids.B}",
+      "y1": "{grids.2}",
+      "x2": "{grids.C}",
+      "y2": "{grids.2}"
+    },
+    {
+      "type": "CAD::Plan::Wall",
+      "componentId": "wall_closet_south",
+      "role": "interior",
+      "wallType": "int_2x4",
+      "x1": "{grids.B}",
+      "y1": 216,
+      "x2": "{grids.B} + 120",
+      "y2": 216
+    },
+    {
+      "type": "CAD::Plan::Wall",
+      "componentId": "wall_closet_east",
+      "role": "interior",
+      "wallType": "int_2x4",
+      "x1": "{grids.B} + 120",
+      "y1": 216,
+      "x2": "{grids.B} + 120",
+      "y2": "{grids.3}"
+    },
+    {
+      "type": "CAD::Plan::Door",
+      "componentId": "door_entry",
+      "hostWallId": "wall_south",
+      "doorType": "entry_3068",
+      "offsetFrom": "end",
+      "offset": 96,
+      "swingSide": "inward",
+      "hingeSide": "end",
+      "tag": "D1"
+    },
+    {
+      "type": "CAD::Plan::Door",
+      "componentId": "door_patio",
+      "hostWallId": "wall_north",
+      "doorType": "patio_6068",
+      "offsetFrom": "start",
+      "offset": 96,
+      "swingSide": "inward",
+      "tag": "D2"
+    },
+    {
+      "type": "CAD::Plan::Door",
+      "componentId": "door_bedroom",
+      "hostWallId": "wall_center_spine",
+      "doorType": "int_2868",
+      "offsetFrom": "start",
+      "offset": 168,
+      "swingSide": "right",
+      "hingeSide": "start",
+      "tag": "D3"
+    },
+    {
+      "type": "CAD::Plan::Door",
+      "componentId": "door_hall_opening",
+      "hostWallId": "wall_center_spine",
+      "doorType": "arch_4068",
+      "offsetFrom": "start",
+      "offset": 60,
+      "swingSide": "right",
+      "tag": "D4"
+    },
+    {
+      "type": "CAD::Plan::Door",
+      "componentId": "door_bath",
+      "hostWallId": "wall_bath_divider",
+      "doorType": "bath_2468",
+      "offsetFrom": "center",
+      "offset": 0,
+      "swingSide": "right",
+      "hingeSide": "end",
+      "tag": "D5"
+    },
+    {
+      "type": "CAD::Plan::Door",
+      "componentId": "door_closet",
+      "hostWallId": "wall_closet_south",
+      "doorType": "closet_5068",
+      "offsetFrom": "center",
+      "offset": 0,
+      "swingSide": "right",
+      "tag": "D6"
+    },
+    {
+      "type": "CAD::Annotation::Text",
+      "componentId": "label_living",
+      "x": 96,
+      "y": 132,
+      "text": "LIVING / STUDIO",
+      "fontSize": 10,
+      "textAnchor": "middle",
+      "dominantBaseline": "central"
+    },
+    {
+      "type": "CAD::Annotation::Text",
+      "componentId": "label_bedroom",
+      "x": 300,
+      "y": 168,
+      "text": "BEDROOM",
+      "fontSize": 10,
+      "textAnchor": "middle",
+      "dominantBaseline": "central"
+    },
+    {
+      "type": "CAD::Annotation::Text",
+      "componentId": "label_bath",
+      "x": 288,
+      "y": 60,
+      "text": "BATH",
+      "fontSize": 10,
+      "textAnchor": "middle",
+      "dominantBaseline": "central"
+    },
+    {
+      "type": "CAD::Annotation::Text",
+      "componentId": "label_closet",
+      "x": 252,
+      "y": 240,
+      "text": "CLOSET",
+      "fontSize": 9,
+      "textAnchor": "middle",
+      "dominantBaseline": "central"
+    },
+    {
+      "type": "CAD::Annotation::Dimension",
+      "componentId": "dim_width",
+      "x1": "{grids.A}",
+      "y1": "{grids.3}",
+      "x2": "{grids.C}",
+      "y2": "{grids.3}",
+      "offset": 28,
+      "format": "architectural"
+    },
+    {
+      "type": "CAD::Annotation::Dimension",
+      "componentId": "dim_depth",
+      "x1": "{grids.A}",
+      "y1": "{grids.1}",
+      "x2": "{grids.A}",
+      "y2": "{grids.3}",
+      "offset": 28,
+      "format": "architectural"
+    }
+  ]
+}
