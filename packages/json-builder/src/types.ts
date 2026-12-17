@@ -94,6 +94,18 @@ export interface CircleOptions extends ShapeOptions {
   r?: number;
 }
 
+export interface ArcOptions extends ShapeOptions {
+  cx?: number | string;
+  cy?: number | string;
+  r?: number | string;
+  startAngle?: number | string;
+  endAngle?: number | string;
+  sweepDirection?: 'ccw' | 'cw';
+  color?: string;
+  strokeWidth?: number | string;
+  strokeDasharray?: string;
+}
+
 export interface PolylineOptions extends ShapeOptions {
   closed?: boolean;
   cornerRadius?: number | string;

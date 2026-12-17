@@ -1,5 +1,5 @@
 import { JsonBuilder } from '../JsonBuilder';
-import { RectangleOptions, LineOptions, TextOptions, ImageOptions, CircleOptions, LeaderOptions, DimensionOptions, PolylineOptions } from '../types';
+import { RectangleOptions, LineOptions, TextOptions, ImageOptions, CircleOptions, ArcOptions, LeaderOptions, DimensionOptions, PolylineOptions } from '../types';
 
 export class ShapeOperations {
   constructor(private engine: JsonBuilder) {}
@@ -38,6 +38,22 @@ export class ShapeOperations {
       strokeWidth: 1,
       strokeDasharray: 'none',
       fill: 'transparent',
+      ...options
+    };
+    return this.engine.addShapeToTarget(shape);
+  }
+
+  public addArc(options?: ArcOptions): any {
+    const shape: any = {
+      type: 'CAD::Shape::Arc',
+      componentId: this.engine.generateId('arc'),
+      r: 5,
+      startAngle: 0,
+      endAngle: 90,
+      sweepDirection: 'ccw',
+      color: 'auto',
+      strokeWidth: 1,
+      strokeDasharray: 'none',
       ...options
     };
     return this.engine.addShapeToTarget(shape);

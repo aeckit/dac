@@ -171,4 +171,21 @@ describe('@aeckit/dac-json-builder mutation engine', () => {
     expect(custom.x).toBeUndefined();
     expect(custom.y).toBeUndefined();
   });
+
+  it('adds CAD::Shape::Arc with center coordinates and sweep options', () => {
+    const doc: DetailDocument = {
+      type: 'CAD::Detail',
+      version: '1.0',
+      scale: '1:1',
+      geometry: []
+    };
+
+    builder.setDocument(doc);
+    const arc = builder.addArc({ cx: 10, cy: 20, r: 36, startAngle: 0, endAngle: 90, sweepDirection: 'cw' });
+    expect(arc.type).toBe('CAD::Shape::Arc');
+    expect(arc.cx).toBe(10);
+    expect(arc.cy).toBe(20);
+    expect(arc.r).toBe(36);
+    expect(arc.sweepDirection).toBe('cw');
+  });
 });

@@ -1,4 +1,4 @@
-import { VisualizerDocument, RectangleOptions, LineOptions, TextOptions, ImageOptions, ViewportOptions, LeaderOptions, DimensionOptions, PolylineOptions, WallOptions, GridOptions } from './types';
+import { VisualizerDocument, RectangleOptions, LineOptions, TextOptions, ImageOptions, ViewportOptions, LeaderOptions, DimensionOptions, PolylineOptions, WallOptions, GridOptions, ArcOptions } from './types';
 import { ShapeOperations } from './operations/ShapeOperations';
 import { ViewportOperations } from './operations/ViewportOperations';
 import { ComponentOperations } from './operations/ComponentOperations';
@@ -21,6 +21,8 @@ const XY_ORIGIN_TYPES = new Set([
 const CENTER_ORIGIN_TYPES = new Set([
   'Circle',
   'CAD::Shape::Circle',
+  'Arc',
+  'CAD::Shape::Arc',
   'Polygon',
   'CAD::Shape::Polygon',
   'ArcText',
@@ -141,6 +143,7 @@ export class JsonBuilder extends EventTarget {
   public addRectangle(options?: RectangleOptions): any { return this.shapes.addRectangle(options); }
   public addLine(options?: LineOptions): any { return this.shapes.addLine(options); }
   public addCircle(options?: any): any { return this.shapes.addCircle(options); }
+  public addArc(options?: ArcOptions): any { return this.shapes.addArc(options); }
   public addText(options?: TextOptions): any { return this.shapes.addText(options); }
   public addLeader(options?: LeaderOptions): any { return this.shapes.addLeader(options); }
   public addDimension(options?: DimensionOptions): any { return this.shapes.addDimension(options); }
