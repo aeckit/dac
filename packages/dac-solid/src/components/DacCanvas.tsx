@@ -1,6 +1,6 @@
 import { createSignal, createTrackedEffect, createMemo, onSettled, untrack, Show } from 'solid-js';
 import { useDac } from '../hooks/useDac';
-import { renderDetail, renderSheet } from '@aeckit/dac-renderer-svg';
+import { renderDetail, renderPlan, renderSheet } from '@aeckit/dac-renderer-svg';
 import { SelectionGizmo } from './SelectionGizmo';
 
 export interface DacCanvasProps {
@@ -74,7 +74,7 @@ export function DacCanvas(props?: DacCanvasProps) {
       const availH = containerRect.height * (1 - padding * 2);
 
       let newZoom = Math.min(availW / targetW, availH / targetH);
-      newZoom = Math.max(0.05, Math.min(10.0, newZoom)); // Keep within limits
+      newZoom = Math.max(0.01, Math.min(10.0, newZoom)); // Keep within limits
 
       const centerX = minX + targetW / 2;
       const centerY = minY + targetH / 2;
@@ -124,6 +124,8 @@ export function DacCanvas(props?: DacCanvasProps) {
         const titleBlockDoc = document.titleBlockRef ? nestedDocs()?.get(document.titleBlockRef) : undefined;
         const paperSize = document.paperSize || 'ARCH D';
         return renderSheet(document, undefined, viewportsMap, titleBlockDoc, 0, 0, paperSize, constructResolver, canvasTheme());
+      } else if (document.type === 'CAD::Plan') {
+        return renderPlan(document as any, constructResolver, canvasTheme());
       } else {
         return renderDetail(document as any, 24, 18, constructResolver, canvasTheme());
       }
@@ -161,7 +163,7 @@ export function DacCanvas(props?: DacCanvasProps) {
 
       const zoomSpeed = 0.0012;
       const factor = 1 - e.deltaY * zoomSpeed;
-      const newZoom = Math.max(0.05, Math.min(10.0, zoom() * factor));
+      const newZoom = Math.max(0.01, Math.min(10.0, zoom() * factor));
       setZoom(newZoom);
 
       setPan({

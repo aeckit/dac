@@ -1,7 +1,8 @@
-import { createTrackedEffect } from 'solid-js';
-import { evaluateExpression } from '@aeckit/dac-json-solver';
+import { createTrackedEffect, For } from 'solid-js';
+import { evaluateExpression, hasExpressionToken } from '@aeckit/dac-json-solver';
 import { inspectorStyles } from './inspectorStyles';
 import { PointsField } from './PointsField';
+import { ENUM_FIELD_OPTIONS } from './inspectorFieldConfig';
 
 export function PropertyField(props: {
   keyName: string;
@@ -11,12 +12,12 @@ export function PropertyField(props: {
   resolvedParams?: () => Record<string, any>;
 }) {
   const isColorKey = props.keyName === 'color' || props.keyName === 'fill';
-  const isHatchKey = props.keyName === 'hatch';
+  const enumConfig = ENUM_FIELD_OPTIONS[props.keyName];
   const isPointsKey = props.keyName === 'points';
   const val = () => props.shape()?.[props.keyName];
   const isNum = () => typeof val() === 'number';
   const isBool = () => typeof val() === 'boolean';
-  const isExpr = () => typeof val() === 'string' && val().includes('{parameters.');
+  const isExpr = () => hasExpressionToken(val());
   const resolvedVal = () => {
     if (!isExpr()) return undefined;
     try {
@@ -45,23 +46,21 @@ export function PropertyField(props: {
           onChange={(e) => props.updateShape(props.currentId, { [props.keyName]: e.currentTarget.checked })}
           style={{ "margin-bottom": '12px' }}
         />
-      ) : props.keyName === 'textPosition' ? (
+      ) : enumConfig ? (
         <select
-          value={val() ?? 'above'}
-          onChange={(e) => props.updateShape(props.currentId, { [props.keyName]: e.currentTarget.value })}
+          data-property-select={props.keyName}
+          value={val() ?? enumConfig.defaultValue}
+          onChange={(e) => {
+            const next = e.currentTarget.value;
+            props.updateShape(props.currentId, {
+              [props.keyName]: enumConfig.allowUnset && next === '' ? undefined : next,
+            });
+          }}
           style={{ ...inspectorStyles.input, "margin-bottom": '12px' }}
         >
-          <option value="above">Above</option>
-          <option value="below">Below</option>
-        </select>
-      ) : isHatchKey ? (
-        <select
-          value={val() ?? ''}
-          onChange={(e) => props.updateShape(props.currentId, { [props.keyName]: e.currentTarget.value })}
-          style={{ ...inspectorStyles.input, "margin-bottom": '12px' }}
-        >
-          <option value="">None</option>
-          <option value="TimberCross">TimberCross</option>
+          <For each={enumConfig.options}>
+            {(opt) => <option value={opt.value}>{opt.label}</option>}
+          </For>
         </select>
       ) : isColorKey ? (
         <div style={{ display: 'flex', gap: '8px', "margin-bottom": '12px' }}>

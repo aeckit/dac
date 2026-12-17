@@ -1,7 +1,8 @@
+import { Show } from 'solid-js';
 import { useDac } from '../hooks/useDac';
 
 export function DacToolbar() {
-  const { addShape } = useDac();
+  const { addShape, doc } = useDac();
 
   const buttonStyle = {
     background: 'transparent',
@@ -19,6 +20,21 @@ export function DacToolbar() {
   return (
     <div style={{ "pointer-events": 'auto', display: 'flex', padding: '6px', "background-color": 'var(--app-bg-panel, #1e293b)', "backdrop-filter": 'var(--app-backdrop)', border: '1px solid var(--app-border, #334155)', "align-items": 'center', margin: '16px', "border-radius": '9999px', "box-shadow": '0 4px 12px rgba(0,0,0,0.05)' }}>
       <div style={{ display: 'flex', gap: '4px' }}>
+        <Show when={doc()?.type === 'CAD::Plan'}>
+          <button style={buttonStyle} onClick={() => addShape('Wall', { role: 'exterior', thickness: 5.5 })} title="Wall" data-toolbar-action="add-wall">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="9" width="18" height="6"></rect>
+              <line x1="7" y1="9" x2="11" y2="15"></line>
+              <line x1="13" y1="9" x2="17" y2="15"></line>
+            </svg>
+          </button>
+          <button style={buttonStyle} onClick={() => addShape('Grid', { orientation: 'vertical' })} title="Grid Line" data-toolbar-action="add-grid">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="5" r="3"></circle>
+              <line x1="12" y1="8" x2="12" y2="21" stroke-dasharray="3 2"></line>
+            </svg>
+          </button>
+        </Show>
         <button style={buttonStyle} onClick={() => addShape('Rectangle', { width: 4, height: 2 })} title="Rectangle">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect></svg>
         </button>

@@ -1,14 +1,17 @@
 import { Show, For, createTrackedEffect } from 'solid-js';
 import { useDac } from '../hooks/useDac';
-import { resolveDocumentParameters } from '@aeckit/dac-json-solver';
+import { resolvePlanParameters } from '@aeckit/dac-json-solver';
 import { DocumentParametersInspector, ConstructReferenceInspector } from './ParametersInspector';
+import { PlanDefaultsInspector } from './PlanDefaultsInspector';
 import { NotesInspector } from './NotesInspector';
 import { ELEMENT_EXCLUDED_PROPERTY_KEYS } from './notesUtils';
 import { PropertyField } from './PropertyField';
+import { SHAPE_DEFAULT_FIELDS } from './inspectorFieldConfig';
 import { inspectorStyles } from './inspectorStyles';
 
 const UI_CONFIG: Record<string, { hiddenFields: string[] }> = {
   'CAD::Detail': { hiddenFields: ['version'] },
+  'CAD::Plan': { hiddenFields: ['version'] },
   'CAD::TitleBlock': { hiddenFields: ['version', 'parameterDefinitions'] },
   'CAD::Project': { hiddenFields: ['version'] },
   'CAD::SheetConfiguration': { hiddenFields: ['version'] }
@@ -116,6 +119,8 @@ export function DacInspector() {
                 </For>
               </div>
 
+              <PlanDefaultsInspector doc={doc} builder={builder} />
+
               <DocumentParametersInspector
                 parameters={() => doc()?.parameters}
                 builder={builder}
@@ -192,16 +197,9 @@ export function DacInspector() {
             if (!s) return [];
             const rawKeys = Object.keys(s);
             const t = s.type ? String(s.type.split('::').pop() || '') : '';
-            if (t === 'Dimension') {
-              ['x1', 'y1', 'x2', 'y2', 'offset', 'prefix', 'suffix', 'textOverride', 'secondaryText', 'textPosition', 'fontSize', 'color'].forEach(k => {
-                if (!rawKeys.includes(k)) rawKeys.push(k);
-              });
-            } else if (t === 'Leader') {
-              ['x', 'y', 'dx', 'dy', 'shoulderLength', 'text', 'fontSize', 'color'].forEach(k => {
-                if (!rawKeys.includes(k)) rawKeys.push(k);
-              });
-            } else if (t === 'Polyline') {
-              ['points', 'closed', 'cornerRadius', 'fill', 'color', 'strokeWidth', 'strokeDasharray', 'rotation'].forEach(k => {
+            const defaultsForType = SHAPE_DEFAULT_FIELDS[t];
+            if (defaultsForType) {
+              defaultsForType.forEach(k => {
                 if (!rawKeys.includes(k)) rawKeys.push(k);
               });
             }
@@ -216,7 +214,7 @@ export function DacInspector() {
             );
           };
 
-          const resolvedParams = () => resolveDocumentParameters(doc());
+          const resolvedParams = () => resolvePlanParameters(doc());
 
           return (
             <div>

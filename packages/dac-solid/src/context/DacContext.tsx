@@ -88,14 +88,14 @@ export const DacProvider: ParentComponent<DacProviderProps> = (props) => {
 
   const totalPlaybackSteps = createMemo(() => {
     const d = docSignal();
-    if (d?.type !== 'CAD::Detail' || !Array.isArray(d?.geometry)) return 0;
+    if ((d?.type !== 'CAD::Detail' && d?.type !== 'CAD::Plan') || !Array.isArray(d?.geometry)) return 0;
     return d.geometry.length;
   });
 
   const effectiveDoc = createMemo(() => {
     const currentDoc = docSignal();
     const step = playbackStep();
-    if (step === null || currentDoc?.type !== 'CAD::Detail' || !Array.isArray(currentDoc.geometry)) {
+    if (step === null || (currentDoc?.type !== 'CAD::Detail' && currentDoc?.type !== 'CAD::Plan') || !Array.isArray(currentDoc.geometry)) {
       return currentDoc;
     }
     return {
@@ -107,7 +107,7 @@ export const DacProvider: ParentComponent<DacProviderProps> = (props) => {
   const currentPlaybackElement = createMemo(() => {
     const step = playbackStep();
     const currentDoc = docSignal();
-    if (step === null || step <= 0 || currentDoc?.type !== 'CAD::Detail' || !Array.isArray(currentDoc.geometry)) {
+    if (step === null || step <= 0 || (currentDoc?.type !== 'CAD::Detail' && currentDoc?.type !== 'CAD::Plan') || !Array.isArray(currentDoc.geometry)) {
       return null;
     }
     return currentDoc.geometry[step - 1] || null;

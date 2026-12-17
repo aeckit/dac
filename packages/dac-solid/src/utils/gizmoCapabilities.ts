@@ -30,6 +30,16 @@ const LINEAR_ARRAY_TYPES = new Set([
   'CAD::Array::Linear',
 ]);
 
+const WALL_TYPES = new Set([
+  'Wall',
+  'CAD::Plan::Wall',
+]);
+
+const GRID_TYPES = new Set([
+  'Grid',
+  'CAD::Plan::Grid',
+]);
+
 /**
  * Only shapes that genuinely have `width`/`height` or Circle `r` should expose the 8-way resize handles.
  */
@@ -52,4 +62,14 @@ export function usesCenterCoordinates(type?: string | null): boolean {
 export function isLinearArrayGizmoType(type?: string | null): boolean {
   if (!type) return false;
   return LINEAR_ARRAY_TYPES.has(type);
+}
+
+export function isWallGizmoType(type?: string | null): boolean {
+  if (!type) return false;
+  return WALL_TYPES.has(type);
+}
+
+export function isGridGizmoType(type?: string | null): boolean {
+  if (!type) return false;
+  return GRID_TYPES.has(type);
 }

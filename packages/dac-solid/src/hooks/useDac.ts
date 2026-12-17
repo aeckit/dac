@@ -65,6 +65,8 @@ export function useDac() {
       case 'Leader': newShape = b.addLeader(options); break;
       case 'Dimension': newShape = b.addDimension(options); break;
       case 'Polyline': newShape = b.addPolyline(options?.points || [[0, 0], [4, 0], [4, 2]], options); break;
+      case 'Wall': newShape = b.addWall(options); break;
+      case 'Grid': newShape = b.addGrid(options); break;
       default:
         newShape = b.addShapeToTarget({ type, ...options });
         break;
