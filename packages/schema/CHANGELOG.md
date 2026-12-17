@@ -1,5 +1,11 @@
 # @aeckit/dac-schema
 
+## 0.6.0
+
+### Minor Changes
+
+- 417d67b: Add support for architectural plan views (`CAD::Plan`), structural grids (`CAD::Plan::Grid`), and parametric walls (`CAD::Plan::Wall`) with configurable exterior-face grid justification, composite `wallTypes`, document-level L/T wall joins, architectural hatch patterns, scale-aware SVG rendering, and interactive `WallGrips` with grid/corner snapping.
+
 ## 0.5.0
 
 ### Minor Changes
