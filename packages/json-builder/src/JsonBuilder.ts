@@ -1,4 +1,4 @@
-import { VisualizerDocument, RectangleOptions, LineOptions, TextOptions, ImageOptions, ViewportOptions, LeaderOptions, DimensionOptions, PolylineOptions, WallOptions, GridOptions, ArcOptions } from './types';
+import { VisualizerDocument, RectangleOptions, LineOptions, TextOptions, ImageOptions, ViewportOptions, LeaderOptions, DimensionOptions, PolylineOptions, WallOptions, GridOptions, DoorOptions, ArcOptions } from './types';
 import { ShapeOperations } from './operations/ShapeOperations';
 import { ViewportOperations } from './operations/ViewportOperations';
 import { ComponentOperations } from './operations/ComponentOperations';
@@ -151,6 +151,7 @@ export class JsonBuilder extends EventTarget {
   public addPolyline(points: [number, number][], options?: PolylineOptions): any { return this.shapes.addPolyline(points, options); }
   public addWall(options?: WallOptions): any { return this.plan.addWall(options); }
   public addGrid(options?: GridOptions): any { return this.plan.addGrid(options); }
+  public addDoor(options?: DoorOptions): any { return this.plan.addDoor(options); }
   public addViewport(options?: ViewportOptions): any { return this.viewports.addViewport(options); }
   public updateComponent(id: string, properties: Partial<any>, isTransient = false): void { return this.components.updateComponent(id, properties, isTransient); }
   public deleteComponent(id: string): void { return this.components.deleteComponent(id); }

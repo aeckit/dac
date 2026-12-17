@@ -89,4 +89,26 @@ describe('@aeckit/dac-json-builder PlanOperations', () => {
     expect(west2.x2).toBe(24);
     expect(north2.x1).toBe(12);
   });
+
+  it('adds doors hosted on walls, upserts doorTypes, slides doors along walls, and flips swing/hinge', () => {
+    builder.plan.addWall({ componentId: 'w_south', x1: 0, y1: 0, x2: 240, y2: 0 });
+    builder.plan.upsertDoorType('entry_3068', { label: '3-0 Entry', width: 36, doorStyle: 'single' });
+
+    const door = builder.addDoor({ hostWallId: 'w_south', doorType: 'entry_3068', tag: 'D1' });
+    expect(door.type).toBe('CAD::Plan::Door');
+    expect(door.hostWallId).toBe('w_south');
+    expect(door.doorType).toBe('entry_3068');
+    expect(door.x).toBeUndefined();
+
+    builder.plan.moveDoorAlongWall(door.componentId, 24);
+    builder.plan.flipDoorSwing(door.componentId);
+    builder.plan.flipDoorHinge(door.componentId);
+
+    const doc = builder.getDocument() as PlanDocument;
+    const updated = doc.geometry.find((g: any) => g.componentId === door.componentId) as any;
+    expect(doc.doorTypes?.entry_3068.width).toBe(36);
+    expect(updated.offset).toBe(24);
+    expect(updated.swingSide).toBe('outward');
+    expect(updated.hingeSide).toBe('end');
+  });
 });

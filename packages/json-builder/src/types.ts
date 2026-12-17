@@ -13,6 +13,12 @@ import type {
   WallJustification,
   WallRole,
   WallType,
+  DoorAnchor,
+  DoorHingeSide,
+  DoorOffsetFrom,
+  DoorStyle,
+  DoorSwingSide,
+  DoorType,
   GridOrientation,
   GridBubbles
 } from '@aeckit/dac-schema';
@@ -32,6 +38,12 @@ export type {
   WallJustification,
   WallRole,
   WallType,
+  DoorAnchor,
+  DoorHingeSide,
+  DoorOffsetFrom,
+  DoorStyle,
+  DoorSwingSide,
+  DoorType,
   GridOrientation,
   GridBubbles
 };
@@ -163,6 +175,31 @@ export interface GridOptions {
   bubbles?: GridBubbles;
   bubbleRadius?: number | string;
   overhang?: number | string;
+  color?: string;
+  strokeWidth?: number | string;
+  strokeDasharray?: string;
+  visible?: any;
+}
+
+export interface DoorOptions {
+  componentId?: string;
+  hostWallId?: string;
+  doorType?: string;
+  constructId?: string;
+  parameterOverrides?: Record<string, any>;
+  offset?: number | string;
+  offsetFrom?: DoorOffsetFrom;
+  anchor?: DoorAnchor;
+  width?: number | string;
+  doorStyle?: DoorStyle;
+  swingSide?: DoorSwingSide;
+  hingeSide?: DoorHingeSide;
+  swingAngle?: number | string;
+  leafThickness?: number | string;
+  frameWidth?: number | string;
+  showThreshold?: boolean;
+  tag?: string;
+  swingDasharray?: string;
   color?: string;
   strokeWidth?: number | string;
   strokeDasharray?: string;

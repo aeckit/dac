@@ -1,5 +1,14 @@
 import { JsonBuilder } from '../JsonBuilder';
-import type { GridOptions, WallDefaults, WallOptions, WallType } from '../types';
+import type { DoorOptions, DoorType, GridOptions, WallDefaults, WallOptions, WallType } from '../types';
+
+function findGeometryIndex(targetDoc: any, id: string): number {
+  if (!Array.isArray(targetDoc?.geometry)) return -1;
+  let autoIndex = 0;
+  return targetDoc.geometry.findIndex((g: any) => {
+    const sid = g.componentId || `shape_${autoIndex++}`;
+    return sid === id;
+  });
+}
 
 function nextGridLabel(geometry: any[], orientation: 'vertical' | 'horizontal' | 'angled'): string {
   const existingLabels = new Set(
@@ -84,6 +93,91 @@ export class PlanOperations {
     this.engine.notifyChanged();
   }
 
+  public upsertDoorType(name: string, doorType: DoorType): void {
+    const targetDoc = this.engine.getTargetDocument();
+    targetDoc.doorTypes = {
+      ...(targetDoc.doorTypes || {}),
+      [name]: doorType,
+    };
+    this.engine.notifyChanged();
+  }
+
+  public addDoor(options?: DoorOptions): any {
+    const targetDoc = this.engine.getTargetDocument();
+    const geometry: any[] = targetDoc.geometry || [];
+    const firstWall = geometry.find(
+      (g: any) => g?.type === 'CAD::Plan::Wall' || g?.type === 'Wall'
+    );
+    const hostWallId = options?.hostWallId || firstWall?.componentId;
+    if (!hostWallId) {
+      throw new Error('Cannot add a Door without a host wall in the plan.');
+    }
+
+    const door: any = {
+      type: 'CAD::Plan::Door',
+      componentId: this.engine.generateId('door'),
+      hostWallId,
+      offset: 0,
+      offsetFrom: 'center',
+      anchor: 'center',
+      ...(options?.doorType || options?.constructId ? {} : { width: 36, doorStyle: 'single' }),
+      swingSide: 'inward',
+      hingeSide: 'start',
+      color: 'auto',
+      strokeWidth: 1.5,
+      ...options,
+    };
+    return this.engine.addShapeToTarget(door);
+  }
+
+  public moveDoorAlongWall(
+    id: string,
+    nextOffset: number,
+    options?: { offsetFrom?: 'start' | 'end' | 'center'; isTransient?: boolean }
+  ): void {
+    const targetDoc = this.engine.getTargetDocument();
+    const idx = findGeometryIndex(targetDoc, id);
+    if (idx === -1) throw new Error(`Door ${id} not found`);
+
+    const door = targetDoc.geometry[idx];
+    targetDoc.geometry[idx] = {
+      ...door,
+      offset: nextOffset,
+      ...(options?.offsetFrom ? { offsetFrom: options.offsetFrom } : {}),
+    };
+    this.engine.notifyChanged(Boolean(options?.isTransient));
+  }
+
+  public flipDoorSwing(id: string): void {
+    const targetDoc = this.engine.getTargetDocument();
+    const idx = findGeometryIndex(targetDoc, id);
+    if (idx === -1) throw new Error(`Door ${id} not found`);
+
+    const door = targetDoc.geometry[idx];
+    const curr = door.swingSide ?? 'inward';
+    const next =
+      curr === 'inward'
+        ? 'outward'
+        : curr === 'outward'
+          ? 'inward'
+          : curr === 'left'
+            ? 'right'
+            : 'left';
+    targetDoc.geometry[idx] = { ...door, swingSide: next };
+    this.engine.notifyChanged();
+  }
+
+  public flipDoorHinge(id: string): void {
+    const targetDoc = this.engine.getTargetDocument();
+    const idx = findGeometryIndex(targetDoc, id);
+    if (idx === -1) throw new Error(`Door ${id} not found`);
+
+    const door = targetDoc.geometry[idx];
+    const next = (door.hingeSide ?? 'start') === 'start' ? 'end' : 'start';
+    targetDoc.geometry[idx] = { ...door, hingeSide: next };
+    this.engine.notifyChanged();
+  }
+
   public moveWallEndpoint(
     id: string,
     end: 'start' | 'end',
@@ -92,15 +186,7 @@ export class PlanOperations {
     options?: { moveConnectedCorners?: boolean; tolerance?: number; isTransient?: boolean }
   ): void {
     const targetDoc = this.engine.getTargetDocument();
-    if (!Array.isArray(targetDoc.geometry)) {
-      throw new Error(`Wall ${id} not found`);
-    }
-
-    let autoIndex = 0;
-    const wallIndex = targetDoc.geometry.findIndex((g: any) => {
-      const sid = g.componentId || `shape_${autoIndex++}`;
-      return sid === id;
-    });
+    const wallIndex = findGeometryIndex(targetDoc, id);
     if (wallIndex === -1) {
       throw new Error(`Wall ${id} not found`);
     }
