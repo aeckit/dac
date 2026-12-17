@@ -1,12 +1,18 @@
 import {
   DetailDocumentSchema,
   DetailDocument,
+  PlanDocumentSchema,
+  PlanDocument,
   VisualizerDocumentSchema,
   VisualizerDocument,
 } from './documents';
 
 export function validateDetailDocument(data: unknown): DetailDocument {
   return DetailDocumentSchema.parse(data);
+}
+
+export function validatePlanDocument(data: unknown): PlanDocument {
+  return PlanDocumentSchema.parse(data);
 }
 
 export function validateVisualizerDocument(data: unknown): VisualizerDocument {

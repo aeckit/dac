@@ -7,6 +7,12 @@ import {
   ArcTextDirectionSchema,
   type BaseShape,
 } from './baseShape';
+import {
+  GridSchema,
+  WallSchema,
+  type GridPrimitive,
+  type WallPrimitive,
+} from './planPrimitives';
 
 export const RectangleSchema = BaseShapeSchema.extend({
   type: z.union([z.literal('CAD::Shape::Rectangle'), z.literal('Rectangle')]),
@@ -172,6 +178,8 @@ export type GeometryPrimitive =
   | z.infer<typeof CircleSchema>
   | PolygonPrimitive
   | PolylinePrimitive
+  | GridPrimitive
+  | WallPrimitive
   | z.infer<typeof TextSchema>
   | ArcTextPrimitive
   | z.infer<typeof DimensionSchema>
@@ -208,6 +216,8 @@ export const GeometryPrimitiveSchema: z.ZodType<GeometryPrimitive> = z.union([
   CircleSchema,
   PolygonSchema,
   PolylineSchema,
+  GridSchema,
+  WallSchema,
   TextSchema,
   ArcTextSchema,
   DimensionSchema,
