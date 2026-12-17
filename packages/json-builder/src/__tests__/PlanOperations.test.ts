@@ -57,4 +57,36 @@ describe('@aeckit/dac-json-builder PlanOperations', () => {
     expect(doc.wallDefaults?.exteriorJustification).toBe('coreExterior');
     expect(doc.wallDefaults?.exteriorSide).toBe('right');
   });
+
+  it('upserts composite wallTypes on a CAD::Plan document', () => {
+    builder.plan.upsertWallType('ext_2x6', {
+      label: '2x6 Exterior',
+      defaultRole: 'exterior',
+      layers: [{ name: 'Core', role: 'core', thickness: 5.5, hatch: 'WallCut' }],
+    });
+    const doc = builder.getDocument() as PlanDocument;
+    expect(doc.wallTypes?.ext_2x6.layers[0].thickness).toBe(5.5);
+  });
+
+  it('moves connected corner wall endpoints together when moveConnectedCorners is true', () => {
+    builder.plan.addWall({ componentId: 'w_west', x1: 0, y1: 0, x2: 0, y2: 120 });
+    builder.plan.addWall({ componentId: 'w_north', x1: 0, y1: 120, x2: 240, y2: 120 });
+
+    builder.plan.moveWallEndpoint('w_west', 'end', 12, 132, { moveConnectedCorners: true });
+    const doc = builder.getDocument() as PlanDocument;
+    const west = doc.geometry.find((g: any) => g.componentId === 'w_west') as any;
+    const north = doc.geometry.find((g: any) => g.componentId === 'w_north') as any;
+    expect(west.x2).toBe(12);
+    expect(west.y2).toBe(132);
+    expect(north.x1).toBe(12);
+    expect(north.y1).toBe(132);
+
+    // Moving without moveConnectedCorners detaches only the target endpoint
+    builder.plan.moveWallEndpoint('w_west', 'end', 24, 144, { moveConnectedCorners: false });
+    const doc2 = builder.getDocument() as PlanDocument;
+    const west2 = doc2.geometry.find((g: any) => g.componentId === 'w_west') as any;
+    const north2 = doc2.geometry.find((g: any) => g.componentId === 'w_north') as any;
+    expect(west2.x2).toBe(24);
+    expect(north2.x1).toBe(12);
+  });
 });
