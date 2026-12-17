@@ -7,6 +7,7 @@ import {
   supportsEightWayResize,
   usesCenterCoordinates,
 } from './gizmoCapabilities';
+import { snapPlanPoint } from './planSnap';
 
 export interface GizmoDragInitialState {
   x: number;
@@ -47,6 +48,16 @@ export interface ApplyGizmoDragParams {
   globalParams: Record<string, any>;
   selectedEl?: Element | null;
   constructLengthMeta: ConstructLengthMeta | null;
+  doc?: any;
+  shiftKey?: boolean;
+  altKey?: boolean;
+  moveWallEndpoint?: (
+    id: string,
+    end: 'start' | 'end',
+    x: number,
+    y: number,
+    options?: { moveConnectedCorners?: boolean; isTransient?: boolean }
+  ) => void;
   updateShape: (id: string, properties: any, isTransient?: boolean) => void;
 }
 
@@ -62,6 +73,10 @@ export function applyGizmoDragDelta({
   globalParams,
   selectedEl,
   constructLengthMeta,
+  doc,
+  shiftKey = false,
+  altKey = false,
+  moveWallEndpoint,
   updateShape,
 }: ApplyGizmoDragParams): void {
   const isCircleShape = shape.type === 'Circle' || shape.type === 'CAD::Shape::Circle';
@@ -131,6 +146,38 @@ export function applyGizmoDragDelta({
       },
       true
     );
+    return;
+  }
+
+  if (mode === 'wall-start' || mode === 'wall-end') {
+    const isStart = mode === 'wall-start';
+    const rawX = (isStart ? initial.x1 : initial.x2) + dx;
+    const rawY = (isStart ? initial.y1 : initial.y2) - dy;
+    const anchorX = isStart ? initial.x2 : initial.x1;
+    const anchorY = isStart ? initial.y2 : initial.y1;
+    const snapped = snapPlanPoint({
+      x: rawX,
+      y: rawY,
+      anchorX,
+      anchorY,
+      shiftKey,
+      doc,
+      excludeComponentId: shape.componentId,
+      resolvedParams: globalParams,
+    });
+
+    if (moveWallEndpoint) {
+      moveWallEndpoint(shape.componentId, isStart ? 'start' : 'end', snapped.x, snapped.y, {
+        moveConnectedCorners: !altKey,
+        isTransient: true,
+      });
+    } else {
+      updateShape(
+        shape.componentId,
+        isStart ? { x1: snapped.x, y1: snapped.y } : { x2: snapped.x, y2: snapped.y },
+        true
+      );
+    }
     return;
   }
 

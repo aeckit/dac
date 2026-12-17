@@ -2,6 +2,7 @@ import { createSignal, createTrackedEffect, Show } from 'solid-js';
 import { resolvePlanParameters } from '@aeckit/dac-json-solver';
 import { useDac } from '../hooks/useDac';
 import { PolylineGrips } from './PolylineGrips';
+import { WallGrips } from './WallGrips';
 import {
   inferConstructLengthAnchoring,
   isNumericParameter,
@@ -18,7 +19,7 @@ export interface SelectionGizmoProps {
 }
 
 export function SelectionGizmo(props?: SelectionGizmoProps) {
-  const { selectionIds, deleteShape, updateShape, selectedShape, doc, nestedDocs } = useDac();
+  const { selectionIds, deleteShape, updateShape, selectedShape, doc, nestedDocs, builder } = useDac();
   const showActions = () => props?.showActions !== false;
   const showHandles = () => props?.showHandles !== false;
   const showBounds = () => props?.showBounds !== false;
@@ -132,6 +133,10 @@ export function SelectionGizmo(props?: SelectionGizmoProps) {
         globalParams,
         selectedEl,
         constructLengthMeta,
+        doc: doc(),
+        shiftKey: moveEvt.shiftKey,
+        altKey: moveEvt.altKey,
+        moveWallEndpoint: (id, end, x, y, opts) => builder().plan.moveWallEndpoint(id, end, x, y, opts),
         updateShape,
       });
     };
@@ -272,6 +277,16 @@ export function SelectionGizmo(props?: SelectionGizmoProps) {
                 />
               );
             })}
+
+            {b().isWall && b().wallP1 && b().wallP2 && (
+              <WallGrips
+                p1={b().wallP1!}
+                p2={b().wallP2!}
+                justification={b().wallJustification}
+                onDragStart={(e) => handleDrag(e, 'wall-start')}
+                onDragEnd={(e) => handleDrag(e, 'wall-end')}
+              />
+            )}
 
             {b().isLine && (
               <>

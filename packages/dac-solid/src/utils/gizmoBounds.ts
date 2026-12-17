@@ -6,7 +6,7 @@ import {
   isNumericParameter,
   toFiniteNumber,
 } from './gizmoMath';
-import { supportsEightWayResize } from './gizmoCapabilities';
+import { isWallGizmoType, supportsEightWayResize } from './gizmoCapabilities';
 
 export interface GizmoBoxState {
   left: number;
@@ -63,6 +63,10 @@ export function computeSelectionGizmoBox({
   let isLine = false;
   let p1: { x: number; y: number } | undefined;
   let p2: { x: number; y: number } | undefined;
+  let isWall = false;
+  let wallP1: { x: number; y: number } | undefined;
+  let wallP2: { x: number; y: number } | undefined;
+  let wallJustification: string | undefined;
   let isLeader = false;
   let pAnchor: { x: number; y: number } | undefined;
   let pLanding: { x: number; y: number } | undefined;
@@ -190,6 +194,28 @@ export function computeSelectionGizmoBox({
       }
     }
 
+    if (ids.length === 1 && isWallGizmoType(type)) {
+      isWall = true;
+      if (selectedShape && screenCTM) {
+        const globalParams = resolvePlanParameters(doc);
+        const wx1 = toFiniteNumber(selectedShape.x1, globalParams, 0);
+        const wy1 = toFiniteNumber(selectedShape.y1, globalParams, 0);
+        const wx2 = toFiniteNumber(selectedShape.x2, globalParams, 0);
+        const wy2 = toFiniteNumber(selectedShape.y2, globalParams, 0);
+        const canvasHeight = doc?.type === 'CAD::Plan' ? 0 : 18;
+        wallJustification = selectedShape.justification || doc?.wallDefaults?.exteriorJustification;
+
+        const pt1 = rootSvg.createSVGPoint(); pt1.x = wx1; pt1.y = canvasHeight - wy1;
+        const pt2 = rootSvg.createSVGPoint(); pt2.x = wx2; pt2.y = canvasHeight - wy2;
+        if (typeof pt1.matrixTransform === 'function') {
+          const mPt1 = pt1.matrixTransform(screenCTM);
+          const mPt2 = pt2.matrixTransform(screenCTM);
+          wallP1 = { x: mPt1.x - containerRect.left, y: mPt1.y - containerRect.top };
+          wallP2 = { x: mPt2.x - containerRect.left, y: mPt2.y - containerRect.top };
+        }
+      }
+    }
+
     if (ids.length === 1 && (type === 'Line' || type === 'CAD::Shape::Line')) {
       isLine = true;
       const lineNode = el.querySelector('line');
@@ -308,6 +334,7 @@ export function computeSelectionGizmoBox({
     right: maxX - containerRect.left,
     bottom: maxY - containerRect.top,
     isLine, p1, p2,
+    isWall, wallP1, wallP2, wallJustification,
     isLeader, pAnchor, pLanding,
     isDimension, pDim1, pDim2, pDimOffset,
     isPolyline,
