@@ -1,10 +1,10 @@
 import { z } from 'zod';
-import { DetailDocumentSchema } from './detail';
-import { PlanDocumentSchema } from './plan';
-import { ProjectDocumentSchema } from './project';
-import { SheetConfigurationSchema } from './sheet';
-import { TitleBlockDocumentSchema } from './titleBlock';
-import { ConstructDocumentSchema } from './construct';
+import { DetailDocumentSchema, type DetailDocument } from './detail';
+import { PlanDocumentSchema, type PlanDocument } from './plan';
+import { ProjectDocumentSchema, type ProjectDocument } from './project';
+import { SheetConfigurationSchema, type SheetConfiguration } from './sheet';
+import { TitleBlockDocumentSchema, type TitleBlockDocument } from './titleBlock';
+import { ConstructDocumentSchema, type ConstructDocument } from './construct';
 
 export * from './detail';
 export * from './plan';
@@ -13,7 +13,15 @@ export * from './sheet';
 export * from './titleBlock';
 export * from './construct';
 
-export const VisualizerDocumentSchema = z.union([
+export type VisualizerDocument =
+  | DetailDocument
+  | PlanDocument
+  | ProjectDocument
+  | SheetConfiguration
+  | TitleBlockDocument
+  | ConstructDocument;
+
+export const VisualizerDocumentSchema: z.ZodType<VisualizerDocument, z.ZodTypeDef, unknown> = z.union([
   DetailDocumentSchema,
   PlanDocumentSchema,
   ProjectDocumentSchema,
@@ -21,4 +29,3 @@ export const VisualizerDocumentSchema = z.union([
   TitleBlockDocumentSchema,
   ConstructDocumentSchema,
 ]);
-export type VisualizerDocument = z.infer<typeof VisualizerDocumentSchema>;

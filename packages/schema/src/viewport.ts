@@ -1,8 +1,9 @@
 import { z } from 'zod';
 import { DetailDocumentSchema } from './documents/detail';
+import { PlanDocumentSchema } from './documents/plan';
 
 export const ViewportSchema = z.object({
-  detail: z.union([z.string(), DetailDocumentSchema]),
+  detail: z.union([z.string(), DetailDocumentSchema, PlanDocumentSchema]),
   x: z.any(),
   y: z.any(),
   scale: z.string(),

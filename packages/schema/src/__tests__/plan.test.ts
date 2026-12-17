@@ -3,6 +3,7 @@ import {
   PlanDocumentSchema,
   GridSchema,
   WallSchema,
+  ViewportSchema,
   VisualizerDocumentSchema,
   validatePlanDocument,
 } from '../index';
@@ -99,5 +100,20 @@ describe('CAD::Plan, Grid, and Wall schemas', () => {
       geometry: [],
     });
     expect(parsed.scale).toBe('1/4"=1\'-0"');
+  });
+
+  it('allows inline CAD::Plan documents inside ViewportSchema.detail', () => {
+    const vp = ViewportSchema.safeParse({
+      detail: {
+        type: 'CAD::Plan',
+        version: '1.0',
+        scale: '1/4"=1\'-0"',
+        geometry: [],
+      },
+      x: 2,
+      y: 2,
+      scale: '1/4"=1\'-0"',
+    });
+    expect(vp.success).toBe(true);
   });
 });
