@@ -1,5 +1,5 @@
 import type { GeometryPrimitive, DiagnosticWarning } from './types';
-import { evaluateExpression, evaluateStringTemplate, STRING_TEMPLATE_FIELDS } from './expressions';
+import { evaluateExpression, evaluateStringTemplate, hasExpressionToken, STRING_TEMPLATE_FIELDS } from './expressions';
 import { translatePrimitive, rotatePrimitiveAround } from './transforms';
 
 export const MAX_ARRAY_ITEMS = 1000;
@@ -95,7 +95,7 @@ function preEvaluateLeafFields(shape: any, params: Record<string, any>): any {
       const nextOverrides: Record<string, any> = {};
       for (const [oKey, oVal] of Object.entries(cloned.parameterOverrides)) {
         nextOverrides[oKey] =
-          typeof oVal === 'string' && (oVal.includes('{parameters.') || oVal.includes('{index}'))
+          hasExpressionToken(oVal)
             ? evaluateStringTemplate(oVal, params)
             : oVal;
       }

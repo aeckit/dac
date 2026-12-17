@@ -5,4 +5,6 @@ export * from './transforms';
 export * from './expanders';
 export * from './constructs';
 export * from './paper';
+export * from './bounds';
+export * from './validateSolved';
 export * from './solver';

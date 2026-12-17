@@ -16,10 +16,8 @@ import { resolveScaleMultiplier } from './scale';
 import { resolveConstructGeometry, resolveDocumentParameters } from './constructs';
 import { isExpandableType, expandPrimitive } from './expanders';
 import { getPaperDimensions } from './paper';
-import {
-  RectangleSchema, LineSchema, CircleSchema, PolylineSchema, TextSchema, ArcTextSchema,
-  DimensionSchema, LeaderSchema, ImageSchema, ConstructReferenceSchema
-} from '@aeckit/dac-schema';
+import { validateSolvedPrimitive } from './validateSolved';
+import { ConstructReferenceSchema } from '@aeckit/dac-schema';
 
 /**
  * Solves geometry primitives for a single document into static groups of solved primitives.
@@ -139,33 +137,6 @@ export function solveDocumentGeometry(
     shapes: group.shapes,
     warnings: group.warnings
   }));
-}
-
-/**
- * Validates a solved primitive against its corresponding Zod schema.
- */
-function validateSolvedPrimitive(
-  solved: SolvedPrimitive,
-  ctype: string
-): import('./types').DiagnosticWarning[] {
-  let validationResult: any = { success: true };
-  switch (ctype) {
-    case 'Rectangle': validationResult = RectangleSchema.safeParse(solved); break;
-    case 'Line': validationResult = LineSchema.safeParse(solved); break;
-    case 'Circle': validationResult = CircleSchema.safeParse(solved); break;
-    case 'Polyline': validationResult = PolylineSchema.safeParse(solved); break;
-    case 'Text': validationResult = TextSchema.safeParse(solved); break;
-    case 'ArcText': validationResult = ArcTextSchema.safeParse(solved); break;
-    case 'Dimension': validationResult = DimensionSchema.safeParse(solved); break;
-    case 'Leader': validationResult = LeaderSchema.safeParse(solved); break;
-    case 'Image': validationResult = ImageSchema.safeParse(solved); break;
-  }
-  if (!validationResult.success) {
-    return validationResult.error.issues.map((err: any) => ({
-      message: `${err.path.join('.')}: ${err.message}`
-    }));
-  }
-  return [];
 }
 
 /**
