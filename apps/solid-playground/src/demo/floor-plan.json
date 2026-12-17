@@ -74,6 +74,24 @@
       ]
     }
   },
+  "doorTypes": {
+    "entry_3068": {
+      "label": "3'-0\" x 6'-8\" Entry Door",
+      "width": 36,
+      "doorStyle": "single",
+      "frameWidth": 2,
+      "leafThickness": 1.75,
+      "showThreshold": true
+    },
+    "int_2868": {
+      "label": "2'-8\" x 6'-8\" Interior Door",
+      "width": 32,
+      "doorStyle": "single",
+      "frameWidth": 1.5,
+      "leafThickness": 1.5,
+      "showThreshold": false
+    }
+  },
   "geometry": [
     {
       "type": "CAD::Plan::Grid",
@@ -164,6 +182,28 @@
       "y1": "{grids.1}",
       "x2": "{grids.B}",
       "y2": "{grids.2}"
+    },
+    {
+      "type": "CAD::Plan::Door",
+      "componentId": "door_entry",
+      "hostWallId": "wall_south",
+      "doorType": "entry_3068",
+      "offset": 0,
+      "offsetFrom": "center",
+      "swingSide": "inward",
+      "hingeSide": "end",
+      "tag": "D1"
+    },
+    {
+      "type": "CAD::Plan::Door",
+      "componentId": "door_interior",
+      "hostWallId": "wall_partition_center",
+      "doorType": "int_2868",
+      "offset": 0,
+      "offsetFrom": "center",
+      "swingSide": "right",
+      "hingeSide": "start",
+      "tag": "D2"
     },
     {
       "type": "CAD::Annotation::Dimension",
