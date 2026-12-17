@@ -1,5 +1,19 @@
 # @aeckit/dac-solid
 
+## 1.2.0
+
+### Minor Changes
+
+- cd80c0d: Add first-class `CAD::Shape::Arc` primitive and hosted architectural doors (`CAD::Plan::Door`) with reusable `doorTypes`, wall opening splitting across multi-layer joined walls, custom `constructId` door hosting, scale-aware door tags, `JsonBuilder` door operations, and interactive `DoorGrips` with snapping and swing/hinge flip controls.
+
+### Patch Changes
+
+- Updated dependencies [cd80c0d]
+  - @aeckit/dac-schema@0.7.0
+  - @aeckit/dac-json-solver@0.6.0
+  - @aeckit/dac-json-builder@0.5.0
+  - @aeckit/dac-renderer-svg@0.6.0
+
 ## 1.1.0
 
 ### Minor Changes
