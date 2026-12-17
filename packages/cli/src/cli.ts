@@ -4,7 +4,7 @@ import { cac } from 'cac';
 import fs from 'fs';
 import path from 'path';
 import picocolors from 'picocolors';
-import { solveDocumentGeometry, solveSheetDocument } from '@aeckit/dac-json-solver';
+import { solveDocumentGeometry, solveSheetDocument, resolveScaleMultiplier } from '@aeckit/dac-json-solver';
 import { generateId } from '@aeckit/dac-schema';
 
 const cli = cac('dac');
@@ -30,7 +30,8 @@ function checkDocument(doc: any) {
         });
       });
     } else {
-      const groups = solveDocumentGeometry(doc, 1.0);
+      const scaleMultiplier = typeof doc.scale === 'string' ? resolveScaleMultiplier(doc.scale) : 1.0;
+      const groups = solveDocumentGeometry(doc, scaleMultiplier);
       groups.forEach(g => {
         if (g.warnings) g.warnings.forEach(w => allWarnings.push({ componentId: g.componentId, componentType: g.componentType, message: w.message }));
       });
