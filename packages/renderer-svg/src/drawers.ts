@@ -1,6 +1,7 @@
 import type { SolvedPrimitive } from '@aeckit/dac-json-solver';
 import { computeFilletedPolylinePath } from './polylinePath';
-import { escapeXml, resolveStrokeWidth, resolveFontSize, buildTypographyStyleAttr } from './svgUtils';
+import { escapeXml, resolveStrokeWidth, resolveHitAreaStrokeWidth, resolveFontSize, buildTypographyStyleAttr } from './svgUtils';
+import { resolveClosedFillAndHatch } from './hatches';
 import { drawArcText } from './arcText';
 
 export type ShapeDrawer = (
@@ -19,7 +20,8 @@ export function drawLine(shape: SolvedPrimitive, scale: number, canvasHeight = 1
   const strokeWidth = resolveStrokeWidth(shape.strokeWidth, scale, 2);
   const dashArray = shape.strokeDasharray ? `stroke-dasharray="${shape.strokeDasharray}"` : '';
 
-  const hitTarget = `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="transparent" stroke-width="0.5" class="cad-hit-area" />`;
+  const hitWidth = resolveHitAreaStrokeWidth(scale);
+  const hitTarget = `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="transparent" stroke-width="${hitWidth}" class="cad-hit-area" />`;
   const visibleLine = `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${strokeColor}" stroke-width="${strokeWidth}" ${dashArray} stroke-linecap="round" />`;
 
   return `${hitTarget}\n${visibleLine}`;
@@ -35,7 +37,8 @@ export function drawCircle(shape: SolvedPrimitive, scale: number, canvasHeight =
   const strokeWidth = resolveStrokeWidth(shape.strokeWidth, scale, 2);
   const dashAttr = shape.strokeDasharray ? ` stroke-dasharray="${shape.strokeDasharray}"` : '';
 
-  const hitTarget = `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="transparent" stroke-width="0.5" class="cad-hit-area" />`;
+  const hitWidth = resolveHitAreaStrokeWidth(scale);
+  const hitTarget = `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="transparent" stroke-width="${hitWidth}" class="cad-hit-area" />`;
   const visibleShape = `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${fillColor}" stroke="${strokeColor}" stroke-width="${strokeWidth}"${dashAttr} />`;
   return `${hitTarget}\n${visibleShape}`;
 }
@@ -49,7 +52,11 @@ export function drawPolyline(shape: SolvedPrimitive, scale: number, canvasHeight
   const isClosed = Boolean(shape.closed);
   const cornerRadius = Number(shape.cornerRadius || 0);
 
-  const fillStr = shape.fill ? `fill="${shape.fill}"` : 'fill="none"';
+  const { baseFill, hatchPatternId } = resolveClosedFillAndHatch(shape.fill, shape.hatch, isClosed);
+  const fillStr = hatchPatternId && baseFill === 'none'
+    ? `fill="url(#${hatchPatternId})"`
+    : `fill="${baseFill}"`;
+  const hitWidth = resolveHitAreaStrokeWidth(scale);
 
   const rot = Number(shape.rotation || 0);
   let transform = '';
@@ -61,20 +68,27 @@ export function drawPolyline(shape: SolvedPrimitive, scale: number, canvasHeight
 
   let hitTarget = '';
   let visibleShape = '';
+  let hatchOverlay = '';
 
   if (cornerRadius > 0 && points.length >= 2) {
     const pathD = computeFilletedPolylinePath(points, cornerRadius, isClosed, canvasHeight);
-    hitTarget = `<path d="${pathD}" stroke="transparent" stroke-width="0.5" fill="none" class="cad-hit-area" />`;
+    hitTarget = `<path d="${pathD}" stroke="transparent" stroke-width="${hitWidth}" fill="none" class="cad-hit-area" />`;
     visibleShape = `<path d="${pathD}" ${fillStr} stroke="${strokeColor}" stroke-width="${strokeWidth}"${dashAttr} stroke-linecap="round" stroke-linejoin="round" />`;
+    if (hatchPatternId && baseFill !== 'none') {
+      hatchOverlay = `\n<path d="${pathD}" fill="url(#${hatchPatternId})" stroke="none" style="pointer-events: none;" />`;
+    }
   } else {
     const tagName = isClosed ? 'polygon' : 'polyline';
     const svgCoords = points.map(([x, y]) => `${Number(x)},${canvasHeight - Number(y)}`);
     const pointsStr = svgCoords.join(' ');
-    hitTarget = `<${tagName} points="${pointsStr}" stroke="transparent" stroke-width="0.5" fill="none" class="cad-hit-area" />`;
+    hitTarget = `<${tagName} points="${pointsStr}" stroke="transparent" stroke-width="${hitWidth}" fill="none" class="cad-hit-area" />`;
     visibleShape = `<${tagName} points="${pointsStr}" ${fillStr} stroke="${strokeColor}" stroke-width="${strokeWidth}"${dashAttr} stroke-linecap="round" stroke-linejoin="round" />`;
+    if (hatchPatternId && baseFill !== 'none') {
+      hatchOverlay = `\n<${tagName} points="${pointsStr}" fill="url(#${hatchPatternId})" stroke="none" style="pointer-events: none;" />`;
+    }
   }
 
-  const content = `${hitTarget}\n${visibleShape}`;
+  const content = `${hitTarget}\n${visibleShape}${hatchOverlay}`;
 
   if (transform) {
     return `<g${transform}>\n${content}\n</g>`;
@@ -100,19 +114,28 @@ export function drawRectangle(shape: SolvedPrimitive, scale: number, canvasHeigh
       <line x1="${x}" y1="${canvasHeight - rawY}" x2="${x + w}" y2="${canvasHeight - (rawY + h)}" class="cad-hatch" stroke-width="${(1.5 / 72) / scale}" />
       <line x1="${x + w}" y1="${canvasHeight - rawY}" x2="${x}" y2="${canvasHeight - (rawY + h)}" class="cad-hatch" stroke-width="${(1.5 / 72) / scale}" />
     `;
-  } else if (shape.fill) {
-    fillStr = `fill="${shape.fill}"`;
+  } else {
+    const { baseFill, hatchPatternId } = resolveClosedFillAndHatch(shape.fill, hatch, true);
+    if (hatchPatternId && baseFill === 'none') {
+      fillStr = `fill="url(#${hatchPatternId})"`;
+    } else if (baseFill !== 'none') {
+      fillStr = `fill="${baseFill}"`;
+      if (hatchPatternId) {
+        extraGraphics = `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="url(#${hatchPatternId})" stroke="none" style="pointer-events: none;" />`;
+      }
+    }
   }
 
   const strokeColor = shape.color || 'var(--cad-stroke)';
   const strokeWidth = resolveStrokeWidth(shape.strokeWidth, scale, 2);
+  const hitWidth = resolveHitAreaStrokeWidth(scale);
 
   const rot = Number(shape.rotation || 0);
   const transform = rot ? ` transform="rotate(${-rot}, ${x}, ${canvasHeight - rawY})"` : '';
 
   return `
     <g${transform}>
-      <rect x="${x}" y="${y}" width="${w}" height="${h}" fill="none" stroke="transparent" stroke-width="0.5" class="cad-hit-area" />
+      <rect x="${x}" y="${y}" width="${w}" height="${h}" fill="none" stroke="transparent" stroke-width="${hitWidth}" class="cad-hit-area" />
       <rect x="${x}" y="${y}" width="${w}" height="${h}" ${fillStr} stroke="${strokeColor}" stroke-width="${strokeWidth}" stroke-linejoin="round" />
       ${extraGraphics}
     </g>
@@ -200,19 +223,10 @@ export function drawDimension(shape: SolvedPrimitive, scale: number, canvasHeigh
   angle = Math.abs(angle) < 0.0001 ? 0 : Math.round(angle * 1000) / 1000;
 
   const strokeWidth = (1.5 / 72) / scale;
-  
-  // Helper to parse fractional strings like "1/8" or "3/32"
-  let parsedFontSize = 11;
-  if (typeof shape.fontSize === 'string' && shape.fontSize.includes('/')) {
-    const parts = shape.fontSize.split('/');
-    parsedFontSize = (Number(parts[0]) / Number(parts[1])) * 72;
-  } else if (shape.fontSize !== undefined) {
-    parsedFontSize = Number(shape.fontSize);
-  }
-  
-  const fontSize = (parsedFontSize / 72) / scale;
+  const fontSize = resolveFontSize(shape.fontSize, scale, 11);
   const secondaryFontSize = fontSize;
   const gap = (3 / 72) / scale;
+  const hitWidth = resolveHitAreaStrokeWidth(scale);
 
   const isBelow = shape.textPosition === 'below';
   const primaryY = isBelow ? gap : -gap;
@@ -231,9 +245,9 @@ export function drawDimension(shape: SolvedPrimitive, scale: number, canvasHeigh
 
   return `
     <!-- Hit targets -->
-    <line x1="${ox1}" y1="${oy1}" x2="${ox2}" y2="${oy2}" stroke="transparent" stroke-width="0.5" class="cad-hit-area" />
-    <line x1="${ex1_start}" y1="${ey1_start}" x2="${ex1_end}" y2="${ey1_end}" stroke="transparent" stroke-width="0.4" class="cad-hit-area" />
-    <line x1="${ex2_start}" y1="${ey2_start}" x2="${ex2_end}" y2="${ey2_end}" stroke="transparent" stroke-width="0.4" class="cad-hit-area" />
+    <line x1="${ox1}" y1="${oy1}" x2="${ox2}" y2="${oy2}" stroke="transparent" stroke-width="${hitWidth}" class="cad-hit-area" />
+    <line x1="${ex1_start}" y1="${ey1_start}" x2="${ex1_end}" y2="${ey1_end}" stroke="transparent" stroke-width="${hitWidth * 0.8}" class="cad-hit-area" />
+    <line x1="${ex2_start}" y1="${ey2_start}" x2="${ex2_end}" y2="${ey2_end}" stroke="transparent" stroke-width="${hitWidth * 0.8}" class="cad-hit-area" />
 
     <!-- Extension lines -->
     <line x1="${ex1_start}" y1="${ey1_start}" x2="${ex1_end}" y2="${ey1_end}" class="dimension-line" stroke="${lineColor}" style="stroke: ${lineColor};" stroke-width="${strokeWidth}" />
@@ -295,14 +309,8 @@ export function drawLeader(shape: SolvedPrimitive, scale: number, canvasHeight =
   const endX = elbowX + dir * shoulderLen;
   const endY = elbowY;
 
-  let parsedFontSize = 11;
-  if (typeof shape.fontSize === 'string' && shape.fontSize.includes('/')) {
-    const parts = shape.fontSize.split('/');
-    parsedFontSize = (Number(parts[0]) / Number(parts[1])) * 72;
-  } else if (shape.fontSize !== undefined) {
-    parsedFontSize = Number(shape.fontSize);
-  }
-  const fontSize = (parsedFontSize / 72) / scale;
+  const fontSize = resolveFontSize(shape.fontSize, scale, 11);
+  const hitWidth = resolveHitAreaStrokeWidth(scale);
   
   const strokeWidth = ((Number(shape.strokeWidth) || 1.5) / 72) / scale;
   const dashArray = shape.strokeDasharray && shape.strokeDasharray !== 'none'
@@ -329,7 +337,7 @@ export function drawLeader(shape: SolvedPrimitive, scale: number, canvasHeight =
     textNode = `<text x="${textX}" y="${textY}" font-size="${fontSize}" fill="${color}" style="fill: ${color};" class="cad-text" text-anchor="${textAnchor}" dominant-baseline="middle">${tspans}</text>`;
   }
 
-  const hitTarget = `<polyline points="${anchorX},${anchorY} ${elbowX},${elbowY} ${endX},${endY}" stroke="transparent" stroke-width="0.5" fill="none" class="cad-hit-area" />`;
+  const hitTarget = `<polyline points="${anchorX},${anchorY} ${elbowX},${elbowY} ${endX},${endY}" stroke="transparent" stroke-width="${hitWidth}" fill="none" class="cad-hit-area" />`;
   const visibleLine = `<polyline points="${anchorX},${anchorY} ${elbowX},${elbowY} ${endX},${endY}" class="leader-line" stroke="${color}" color="${color}" style="stroke: ${color}; color: ${color};" stroke-width="${strokeWidth}"${dashArray} marker-start="url(#arrow)" fill="none" stroke-linejoin="round" />`;
 
   return `${hitTarget}\n${visibleLine}\n${textNode}`;

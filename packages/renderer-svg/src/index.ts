@@ -2,6 +2,7 @@ export * from './drawers';
 export * from './arcText';
 export * from './svgUtils';
 export * from './defs';
+export * from './hatches';
 export * from './styles';
 export * from './renderer';
 export * from './theme';

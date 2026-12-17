@@ -41,9 +41,12 @@ export function getStyles(theme: CadTheme = BlueprintTheme): string {
       .selected-highlight rect:not(.cad-hit-area), 
       .selected-highlight circle:not(.cad-hit-area),
       .selected-highlight line:not(.cad-hit-area),
+      .selected-highlight polyline:not(.cad-hit-area),
+      .selected-highlight polygon:not(.cad-hit-area),
       .selected-highlight path:not(.cad-hit-area) {
         stroke: var(--cad-sel-stroke) !important;
-        stroke-width: 0.06 !important;
+        vector-effect: non-scaling-stroke;
+        stroke-width: 2.5px !important;
         filter: drop-shadow(0 0 0.04 rgba(6, 182, 212, 0.4));
         transition: stroke 0.2s ease, stroke-width 0.1s ease;
       }
@@ -55,9 +58,12 @@ export function getStyles(theme: CadTheme = BlueprintTheme): string {
       .interactive-component:hover rect:not(.cad-hit-area),
       .interactive-component:hover circle:not(.cad-hit-area),
       .interactive-component:hover line:not(.cad-hit-area),
+      .interactive-component:hover polyline:not(.cad-hit-area),
+      .interactive-component:hover polygon:not(.cad-hit-area),
       .interactive-component:hover path:not(.cad-hit-area) {
         stroke: var(--cad-sel-hover);
-        stroke-width: 0.05 !important;
+        vector-effect: non-scaling-stroke;
+        stroke-width: 2px !important;
         transition: stroke 0.15s ease, stroke-width 0.15s ease;
       }
       

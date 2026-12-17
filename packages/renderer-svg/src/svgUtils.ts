@@ -15,6 +15,15 @@ export function resolveStrokeWidth(raw: unknown, scale: number, defaultPts = 2):
   return ((isNaN(pts) ? defaultPts : pts) / 72) / scale;
 }
 
+/**
+ * Returns a scale-aware transparent hit-target stroke width in model units.
+ * Preserves 0.5 at 1:1 scale while staying comfortably clickable at architectural plan scales.
+ */
+export function resolveHitAreaStrokeWidth(scale: number): number {
+  const safeScale = scale > 0 ? scale : 1;
+  return Math.max(0.5, 0.2 / safeScale);
+}
+
 export function resolveFontSize(raw: unknown, scale: number, defaultPts = 11): number {
   let parsedPts = defaultPts;
   if (typeof raw === 'string' && raw.includes('/')) {

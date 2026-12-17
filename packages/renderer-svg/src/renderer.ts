@@ -79,7 +79,7 @@ export function renderSolvedDetail(layout: SolvedDetailLayout, isInteractive = t
 
   return `
     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${canvasWidth} ${canvasHeight}" width="100%" height="100%" style="overflow: visible;">
-      ${getDefs()}
+      ${getDefs(scaleMultiplier)}
       <defs>
         <pattern id="infinite-grid" width="1" height="1" patternUnits="userSpaceOnUse">
           <line x1="0" y1="0" x2="1" y2="0" class="grid-line" />
