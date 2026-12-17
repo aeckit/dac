@@ -1,10 +1,14 @@
 import type { SolvedPrimitive } from './types';
 import type { EvaluatedWall, ResolvedWallLayer } from './planWallMath';
+import {
+  splitWallQuadsForOpenings,
+  type LayerQuad,
+  type Point2D,
+  type WallOpeningInterval,
+} from './planWallOpenings';
 
 const ENDPOINT_EPS = 1e-3;
 const COLLINEAR_DET_EPS = 0.05;
-
-type Point2D = [number, number];
 
 function dist(a: Point2D, b: Point2D): number {
   return Math.hypot(a[0] - b[0], a[1] - b[1]);
@@ -70,15 +74,6 @@ function offsetOrigin(origin: Point2D, leftNorm: Point2D, offset: number): Point
   return [origin[0] + leftNorm[0] * offset, origin[1] + leftNorm[1] * offset];
 }
 
-interface LayerQuad {
-  startLeft: Point2D;
-  endLeft: Point2D;
-  endRight: Point2D;
-  startRight: Point2D;
-  suppressStartCap: boolean;
-  suppressEndCap: boolean;
-}
-
 function initLayerQuads(wall: EvaluatedWall): LayerQuad[] {
   return wall.layers.map((layer) => ({
     startLeft: [wall.x1 + wall.nx * layer.leftOffset, wall.y1 + wall.ny * layer.leftOffset],
@@ -110,7 +105,10 @@ function assignOutgoingVertices(
  * Resolves document-level L-corner miters and T-junction trims across all evaluated walls,
  * emitting closed Polyline leaf primitives per wall (supporting multi-layer wallTypes).
  */
-export function resolvePlanWallJoins(walls: EvaluatedWall[]): Map<string, SolvedPrimitive[]> {
+export function resolvePlanWallJoins(
+  walls: EvaluatedWall[],
+  openingsByWall?: Map<string, WallOpeningInterval[]>
+): Map<string, SolvedPrimitive[]> {
   const quadsByWall: LayerQuad[][] = walls.map((w) => initLayerQuads(w));
   const joinedEndpoints = new Set<string>();
 
@@ -296,58 +294,68 @@ export function resolvePlanWallJoins(walls: EvaluatedWall[]): Map<string, Solved
     }
 
     const shapes: SolvedPrimitive[] = [];
+    const splitLayers = splitWallQuadsForOpenings(
+      wall,
+      quadsByWall[idx],
+      openingsByWall?.get(wall.componentId)
+    );
+
     wall.layers.forEach((layer, layerIdx) => {
-      const q = quadsByWall[idx][layerIdx];
-      const baseId = wall.layers.length === 1 ? wall.componentId : `${wall.componentId}_layer_${layerIdx}`;
+      const segments = splitLayers[layerIdx] ?? [];
+      const baseLayerId = wall.layers.length === 1 ? wall.componentId : `${wall.componentId}_layer_${layerIdx}`;
       const strokeWidth = layer.strokeWidth ?? wall.strokeWidth;
-      const pts: Point2D[] = [q.startLeft, q.endLeft, q.endRight, q.startRight];
 
-      if (!q.suppressStartCap && !q.suppressEndCap) {
-        shapes.push({
-          type: 'CAD::Shape::Polyline',
-          componentId: baseId,
-          points: pts,
-          closed: true,
-          color: wall.color,
-          strokeWidth,
-          ...(wall.strokeDasharray ? { strokeDasharray: wall.strokeDasharray } : {}),
-          ...(layer.fill ? { fill: layer.fill } : {}),
-          ...(layer.hatch ? { hatch: layer.hatch } : {}),
-        });
-      } else {
-        // Suppress dividing seam cap at matching T-junction: fill-only polygon + explicit perimeter edge lines
-        shapes.push({
-          type: 'CAD::Shape::Polyline',
-          componentId: `${baseId}_fill`,
-          points: pts,
-          closed: true,
-          color: 'transparent',
-          strokeWidth: 0,
-          ...(layer.fill ? { fill: layer.fill } : {}),
-          ...(layer.hatch ? { hatch: layer.hatch } : {}),
-        });
+      segments.forEach((q, segIdx) => {
+        const baseId = segments.length === 1 ? baseLayerId : `${baseLayerId}_seg_${segIdx}`;
+        const pts: Point2D[] = [q.startLeft, q.endLeft, q.endRight, q.startRight];
 
-        const edges: Array<[Point2D, Point2D, string]> = [
-          [q.startLeft, q.endLeft, 'left'],
-          [q.startRight, q.endRight, 'right'],
-        ];
-        if (!q.suppressStartCap) edges.push([q.startLeft, q.startRight, 'start']);
-        if (!q.suppressEndCap) edges.push([q.endLeft, q.endRight, 'end']);
-
-        for (const [p1, p2, edgeName] of edges) {
+        if (!q.suppressStartCap && !q.suppressEndCap) {
           shapes.push({
-            type: 'CAD::Shape::Line',
-            componentId: `${baseId}_edge_${edgeName}`,
-            x1: p1[0],
-            y1: p1[1],
-            x2: p2[0],
-            y2: p2[1],
+            type: 'CAD::Shape::Polyline',
+            componentId: baseId,
+            points: pts,
+            closed: true,
             color: wall.color,
             strokeWidth,
             ...(wall.strokeDasharray ? { strokeDasharray: wall.strokeDasharray } : {}),
+            ...(layer.fill ? { fill: layer.fill } : {}),
+            ...(layer.hatch ? { hatch: layer.hatch } : {}),
           });
+        } else {
+          // Suppress dividing seam cap at matching T-junction: fill-only polygon + explicit perimeter edge lines
+          shapes.push({
+            type: 'CAD::Shape::Polyline',
+            componentId: `${baseId}_fill`,
+            points: pts,
+            closed: true,
+            color: 'transparent',
+            strokeWidth: 0,
+            ...(layer.fill ? { fill: layer.fill } : {}),
+            ...(layer.hatch ? { hatch: layer.hatch } : {}),
+          });
+
+          const edges: Array<[Point2D, Point2D, string]> = [
+            [q.startLeft, q.endLeft, 'left'],
+            [q.startRight, q.endRight, 'right'],
+          ];
+          if (!q.suppressStartCap) edges.push([q.startLeft, q.startRight, 'start']);
+          if (!q.suppressEndCap) edges.push([q.endLeft, q.endRight, 'end']);
+
+          for (const [p1, p2, edgeName] of edges) {
+            shapes.push({
+              type: 'CAD::Shape::Line',
+              componentId: `${baseId}_edge_${edgeName}`,
+              x1: p1[0],
+              y1: p1[1],
+              x2: p2[0],
+              y2: p2[1],
+              color: wall.color,
+              strokeWidth,
+              ...(wall.strokeDasharray ? { strokeDasharray: wall.strokeDasharray } : {}),
+            });
+          }
         }
-      }
+      });
     });
 
     output.set(wall.componentId, shapes);
