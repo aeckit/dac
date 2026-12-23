@@ -1,6 +1,6 @@
 import { createSignal, createTrackedEffect, createMemo, onSettled, untrack, Show } from 'solid-js';
 import { useDac } from '../hooks/useDac';
-import { renderDetail, renderPlan, renderSheet } from '@aeckit/dac-renderer-svg';
+import { renderDocument } from '@aeckit/dac-renderer-svg';
 import { SelectionGizmo } from './SelectionGizmo';
 
 export interface DacCanvasProps {
@@ -91,44 +91,13 @@ export function DacCanvas(props?: DacCanvasProps) {
   const renderedResult = createMemo(() => {
     const document = effectiveDoc();
     if (!document) return { svg: '', warnings: [] as any[] };
-    const constructResolver = (id: string) => nestedDocs()?.get(id);
 
     try {
-      if (document.type === 'CAD::Project') {
-        const sheetId = activeSheetId();
-        if (sheetId) {
-          const sheetRef = document.sheets?.find((s: any) => s.sheetNumber === sheetId || s.id === sheetId) || sheetId;
-          const sheet = typeof sheetRef === 'object' ? sheetRef : nestedDocs()?.get(sheetRef as string);
-          if (sheet) {
-             const viewportsMap = new Map();
-             if (sheet.viewports) {
-                sheet.viewports.forEach((vp: any) => {
-                  const detailDoc = nestedDocs()?.get(vp.detail);
-                  if (detailDoc) viewportsMap.set(vp.detail, detailDoc);
-                });
-             }
-             const titleBlockDoc = sheet.titleBlockRef ? nestedDocs()?.get(sheet.titleBlockRef) : (document.defaultTitleBlockRef ? nestedDocs()?.get(document.defaultTitleBlockRef) : undefined);
-             const paperSize = sheet.paperSize || document.defaultPaperSize || 'ARCH D';
-             return renderSheet(sheet, document.titleBlockParameters, viewportsMap, titleBlockDoc, 0, 0, paperSize, constructResolver, canvasTheme());
-          }
-        }
-        return { svg: '<svg><text x="50" y="50" fill="white">Select a sheet to view</text></svg>', warnings: [] as any[] };
-      } else if (document.type === 'CAD::SheetConfiguration') {
-        const viewportsMap = new Map();
-        if (document.viewports) {
-          document.viewports.forEach((vp: any) => {
-            const detailDoc = nestedDocs()?.get(vp.detail);
-            if (detailDoc) viewportsMap.set(vp.detail, detailDoc);
-          });
-        }
-        const titleBlockDoc = document.titleBlockRef ? nestedDocs()?.get(document.titleBlockRef) : undefined;
-        const paperSize = document.paperSize || 'ARCH D';
-        return renderSheet(document, undefined, viewportsMap, titleBlockDoc, 0, 0, paperSize, constructResolver, canvasTheme());
-      } else if (document.type === 'CAD::Plan') {
-        return renderPlan(document as any, constructResolver, canvasTheme());
-      } else {
-        return renderDetail(document as any, 24, 18, constructResolver, canvasTheme());
-      }
+      return renderDocument(document, {
+        nestedDocs: nestedDocs(),
+        activeSheetId: activeSheetId(),
+        theme: canvasTheme(),
+      });
     } catch (e: any) {
       console.error('Render error:', e);
       return {
