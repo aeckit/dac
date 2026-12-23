@@ -2,7 +2,7 @@
   "name": "@aeckit/dac-cli",
   "private": true,
   "version": "0.1.0",
-  "description": "Command-line interface for checking Drawing-as-Code files",
+  "description": "Command-line interface for checking and rendering Drawing-as-Code files",
   "type": "module",
   "bin": {
     "dac": "./dist/cli.js"
@@ -13,7 +13,9 @@
   },
   "dependencies": {
     "@aeckit/dac-json-solver": "*",
+    "@aeckit/dac-renderer-svg": "*",
     "@aeckit/dac-schema": "^0.7.0",
+    "@resvg/resvg-js": "^2.6.2",
     "cac": "^6.7.14",
     "picocolors": "^1.0.0"
   },

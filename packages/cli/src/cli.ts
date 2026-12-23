@@ -6,6 +6,7 @@ import path from 'path';
 import picocolors from 'picocolors';
 import { solveDocumentGeometry, solveSheetDocument, resolveScaleMultiplier } from '@aeckit/dac-json-solver';
 import { generateId } from '@aeckit/dac-schema';
+import { registerRenderCommand } from './commands/render';
 
 const cli = cac('dac');
 
@@ -158,6 +159,8 @@ cli
       process.exit(0);
     }
   });
+
+registerRenderCommand(cli);
 
 cli.help();
 cli.version('0.1.0');

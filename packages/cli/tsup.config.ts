@@ -7,5 +7,6 @@ export default defineConfig({
   clean: true,
   dts: false,
   sourcemap: true,
-  minify: true
+  minify: true,
+  external: ['@resvg/resvg-js']
 });

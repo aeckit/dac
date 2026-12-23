@@ -17,6 +17,7 @@
     "build": "turbo run build",
     "package": "turbo run package",
     "lint:dac": "node packages/cli/dist/cli.js check",
+    "render:dac": "node packages/cli/dist/cli.js render",
     "changeset": "changeset",
     "check:changeset": "changeset status",
     "verify": "npm run test && npm run build && npm run check:changeset",
