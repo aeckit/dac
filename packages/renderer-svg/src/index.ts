@@ -10,3 +10,5 @@ export * from './theme';
 export * from './bounds';
 export * from './thumbnail';
 export * from './polylinePath';
+export * from './document';
+export * from './standalone';

@@ -1,5 +1,5 @@
 import type { SolvedGroup, SolvedDetailLayout, SolvedPlanLayout, SolvedSheetLayout, DetailDocument, PlanDocument, SheetConfiguration, TitleBlockDocument, ConstructDocument } from '@aeckit/dac-json-solver';
-import { solveDetailDocument, solvePlanDocument, solveSheetDocument } from '@aeckit/dac-json-solver';
+import { computeBoundingBox, solveDetailDocument, solvePlanDocument, solveSheetDocument } from '@aeckit/dac-json-solver';
 import { L1_REGISTRY } from './drawers';
 import { getDefs } from './defs';
 import { getStyles } from './styles';
@@ -44,50 +44,102 @@ export function renderSolvedGroups(
 /**
  * Generates CAD UCS / Origin indicator at (0,0)
  */
-export function getOriginIndicator(canvasHeight = 18, scale = 1): string {
+export function getOriginIndicator(canvasHeight = 18, scale = 1, extent = 50000): string {
   const originX = 0;
   const originY = canvasHeight; // SVG Y coordinate corresponding to Cartesian Y = 0
-  const arrowLen = 1.0 / scale; // Exactly 1 inch on paper (1 grid square)
   const strokeWidth = (2 / 72) / scale;
-  const fontSize = (11 / 72) / scale;
   const circleRadius = (4 / 72) / scale;
-  const labelOffsetX = (8 / 72) / scale;
-  const labelOffsetY = (14 / 72) / scale;
 
   return `
     <!-- CAD Origin (0,0) / UCS Axis Indicator -->
-    <g class="cad-origin-indicator" opacity="0.85" style="pointer-events: none;">
+    <g class="cad-origin-indicator" style="pointer-events: none;">
       <!-- Infinite Axes -->
-      <line x1="-50000" y1="${originY}" x2="50000" y2="${originY}" stroke="var(--cad-origin-x)" stroke-width="${strokeWidth}" opacity="0.6" />
-      <line x1="${originX}" y1="-50000" x2="${originX}" y2="50000" stroke="var(--cad-origin-y)" stroke-width="${strokeWidth}" opacity="0.6" />
+      <line x1="${-extent}" y1="${originY}" x2="${extent}" y2="${originY}" stroke="var(--cad-origin-x)" stroke-width="${strokeWidth}" opacity="0.51" />
+      <line x1="${originX}" y1="${-extent}" x2="${originX}" y2="${extent}" stroke="var(--cad-origin-y)" stroke-width="${strokeWidth}" opacity="0.51" />
 
       <!-- Origin Dot -->
-      <circle cx="${originX}" cy="${originY}" r="${circleRadius}" fill="var(--cad-origin-x)" />
+      <circle cx="${originX}" cy="${originY}" r="${circleRadius}" fill="var(--cad-origin-x)" opacity="0.85" />
     </g>
   `;
 }
 
 import { CadTheme } from './theme';
 
-/**
- * Renders a full SolvedDetailLayout into a standalone SVG string
- */
-export function renderSolvedDetail(layout: SolvedDetailLayout, isInteractive = true, theme?: CadTheme): string {
-  const { scaleMultiplier, canvasWidth, canvasHeight, groups } = layout;
-  const geometries = renderSolvedGroups(groups, scaleMultiplier, canvasHeight, isInteractive);
-  const originIndicator = getOriginIndicator(canvasHeight, scaleMultiplier);
+export interface CanvasRenderOptions {
+  fit?: boolean;
+  paddingRatio?: number;
+  showGrid?: boolean;
+  showOrigin?: boolean;
+}
 
-  return `
-    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${canvasWidth} ${canvasHeight}" width="100%" height="100%" style="overflow: visible;">
-      ${getDefs(scaleMultiplier)}
-      <defs>
+function buildGridSvg(vbX: number, vbY: number, vbW: number, vbH: number, pad: number): { defs: string; rect: string } {
+  return {
+    defs: `<defs>
         <pattern id="infinite-grid" width="1" height="1" patternUnits="userSpaceOnUse">
           <line x1="0" y1="0" x2="1" y2="0" class="grid-line" />
           <line x1="0" y1="0" x2="0" y2="1" class="grid-line" />
         </pattern>
-      </defs>
-      <rect x="-5000" y="-5000" width="10000" height="10000" class="blueprint-bg" />
-      <rect x="-5000" y="-5000" width="10000" height="10000" fill="url(#infinite-grid)" />
+      </defs>`,
+    rect: `<rect x="${vbX - pad}" y="${vbY - pad}" width="${vbW + pad * 2}" height="${vbH + pad * 2}" fill="url(#infinite-grid)" />`,
+  };
+}
+
+/**
+ * Renders a full SolvedDetailLayout into a standalone SVG string
+ */
+export function renderSolvedDetail(
+  layout: SolvedDetailLayout,
+  isInteractive = true,
+  theme?: CadTheme,
+  options: CanvasRenderOptions = {}
+): string {
+  const { scaleMultiplier, canvasWidth, canvasHeight, groups } = layout;
+  const showGrid = options.showGrid ?? true;
+  const showOrigin = options.showOrigin ?? true;
+  const fit = options.fit ?? false;
+  const paddingRatio = options.paddingRatio ?? 0.15;
+
+  const geometries = renderSolvedGroups(groups, scaleMultiplier, canvasHeight, isInteractive);
+
+  let vbX = 0;
+  let vbY = 0;
+  let vbW = canvasWidth;
+  let vbH = canvasHeight;
+
+  if (fit) {
+    const bounds = computeBoundingBox(groups);
+    if (bounds.hasGeometry) {
+      const svgMinX = 1 + bounds.minX * scaleMultiplier;
+      const svgMaxX = 1 + bounds.maxX * scaleMultiplier;
+      const svgMinY = 1 + (canvasHeight - bounds.maxY) * scaleMultiplier;
+      const svgMaxY = 1 + (canvasHeight - bounds.minY) * scaleMultiplier;
+      const contentW = Math.max(svgMaxX - svgMinX, 0.5);
+      const contentH = Math.max(svgMaxY - svgMinY, 0.5);
+      const pad = Math.max(Math.max(contentW, contentH) * paddingRatio, 0.75);
+
+      vbX = svgMinX - pad;
+      vbY = svgMinY - pad;
+      vbW = contentW + pad * 2;
+      vbH = contentH + pad * 2;
+    }
+  }
+
+  const originExtent = isInteractive ? 50000 : Math.max(Math.abs(vbX) + vbW, Math.abs(vbY) + vbH, canvasWidth, canvasHeight) / Math.max(scaleMultiplier, 1e-4) + 10;
+  const originIndicator = showOrigin ? getOriginIndicator(canvasHeight, scaleMultiplier, originExtent) : '';
+
+  const bgPad = isInteractive ? (fit ? Math.max(vbW, vbH) * 2 + 5000 : 5000) : 0;
+  const bgX = isInteractive ? (fit ? vbX - bgPad : -5000) : vbX;
+  const bgY = isInteractive ? (fit ? vbY - bgPad : -5000) : vbY;
+  const bgW = isInteractive ? (fit ? vbW + bgPad * 2 : 10000) : vbW;
+  const bgH = isInteractive ? (fit ? vbH + bgPad * 2 : 10000) : vbH;
+  const grid = showGrid ? buildGridSvg(isInteractive ? (fit ? vbX : 0) : vbX, isInteractive ? (fit ? vbY : 0) : vbY, isInteractive ? (fit ? vbW : 0) : vbW, isInteractive ? (fit ? vbH : 0) : vbH, bgPad) : { defs: '', rect: '' };
+
+  return `
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="${vbX} ${vbY} ${vbW} ${vbH}" width="100%" height="100%" style="overflow: visible;">
+      ${getDefs(scaleMultiplier)}
+      ${grid.defs}
+      <rect x="${bgX}" y="${bgY}" width="${bgW}" height="${bgH}" class="blueprint-bg" />
+      ${grid.rect}
       <g class="drawing-extents" transform="translate(1, 1) scale(${scaleMultiplier})">
         ${originIndicator}
         ${geometries}
@@ -100,10 +152,17 @@ export function renderSolvedDetail(layout: SolvedDetailLayout, isInteractive = t
 /**
  * Renders a full SolvedPlanLayout into a standalone SVG string using dynamic plan bounds
  */
-export function renderSolvedPlan(layout: SolvedPlanLayout, isInteractive = true, theme?: CadTheme): string {
+export function renderSolvedPlan(
+  layout: SolvedPlanLayout,
+  isInteractive = true,
+  theme?: CadTheme,
+  options: CanvasRenderOptions = {}
+): string {
   const { scaleMultiplier, bounds, groups } = layout;
+  const showGrid = options.showGrid ?? true;
+  const showOrigin = options.showOrigin ?? true;
+
   const geometries = renderSolvedGroups(groups, scaleMultiplier, 0, isInteractive);
-  const originIndicator = getOriginIndicator(0, scaleMultiplier);
 
   const paperPad = 1.0;
   const contentW = bounds.hasGeometry ? bounds.width * scaleMultiplier : 10;
@@ -114,18 +173,17 @@ export function renderSolvedPlan(layout: SolvedPlanLayout, isInteractive = true,
   const centerY = bounds.hasGeometry ? -((bounds.minY + bounds.maxY) / 2) * scaleMultiplier : -3.5;
   const vbX = centerX - vbW / 2;
   const vbY = centerY - vbH / 2;
+  const originExtent = isInteractive ? 50000 : Math.max(Math.abs(vbX) + vbW, Math.abs(vbY) + vbH) / Math.max(scaleMultiplier, 1e-4) + 10;
+  const originIndicator = showOrigin ? getOriginIndicator(0, scaleMultiplier, originExtent) : '';
+  const bgPad = isInteractive ? 5000 : 0;
+  const grid = showGrid ? buildGridSvg(vbX, vbY, vbW, vbH, bgPad) : { defs: '', rect: '' };
 
   return `
     <svg xmlns="http://www.w3.org/2000/svg" viewBox="${vbX} ${vbY} ${vbW} ${vbH}" width="100%" height="100%" style="overflow: visible;">
       ${getDefs(scaleMultiplier)}
-      <defs>
-        <pattern id="infinite-grid" width="1" height="1" patternUnits="userSpaceOnUse">
-          <line x1="0" y1="0" x2="1" y2="0" class="grid-line" />
-          <line x1="0" y1="0" x2="0" y2="1" class="grid-line" />
-        </pattern>
-      </defs>
-      <rect x="${vbX - 5000}" y="${vbY - 5000}" width="${vbW + 10000}" height="${vbH + 10000}" class="blueprint-bg" />
-      <rect x="${vbX - 5000}" y="${vbY - 5000}" width="${vbW + 10000}" height="${vbH + 10000}" fill="url(#infinite-grid)" />
+      ${grid.defs}
+      <rect x="${vbX - bgPad}" y="${vbY - bgPad}" width="${vbW + bgPad * 2}" height="${vbH + bgPad * 2}" class="blueprint-bg" />
+      ${grid.rect}
       <g class="drawing-extents" transform="scale(${scaleMultiplier})">
         ${originIndicator}
         ${geometries}
