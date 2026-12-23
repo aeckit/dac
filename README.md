@@ -68,6 +68,44 @@ Navigate to `http://localhost:5173` to open the Playground. Any new `.json` file
 
 ---
 
+## CLI Rendering (Headless Image Export)
+
+Use `@aeckit/dac-cli` to render any DaC JSON document (`CAD::Detail`, `CAD::Construct`, `CAD::Plan`, `CAD::SheetConfiguration`, or `CAD::Project`) directly to a PNG or SVG image matching the Playground and Catalog views:
+
+```bash
+# Build packages first (if not already built)
+npm run build
+
+# Render a detail or sheet to PNG (defaults to light/paper theme and auto-fitted viewBox)
+npm run render:dac -- apps/solid-playground/src/demo/slab-on-grade-curb.json -o /tmp/curb.png
+
+# Dark (blueprint) theme or clean catalog thumbnail
+npm run render:dac -- path/to/detail.json -o /tmp/detail.png --theme dark --width 1600
+npm run render:dac -- path/to/construct.json -o /tmp/thumb.png --thumbnail
+
+# Render a sheet or project that references sibling detail/titleblock/construct files
+npm run render:dac -- path/to/sheet.json --workspace path/to/project-dir -o /tmp/sheet.png --json
+```
+
+Key flags:
+* `-o, --output <path>`: Output file path (`.png` or `.svg`; defaults to `<input>.png`).
+* `-t, --theme <light|dark>`: Canvas theme (`light`/`paper` by default, or `dark`/`blueprint`).
+* `-w, --width <px>`: Output image width in pixels (default `1600`; height follows `viewBox` aspect ratio).
+* `--fit` / `--no-fit`: Auto-fit `viewBox` to geometry bounds for Detail/Construct files (default `true`).
+* `--thumbnail`: Render a clean catalog-style view without grid or origin axes.
+* `--no-grid`, `--no-origin`: Hide the CAD grid or UCS origin axes.
+* `--sheet <id>`: Target sheet number/ID when rendering a `CAD::Project` (defaults to the first sheet).
+* `--workspace <dir>`: Directory scanned for referenced viewports, title blocks, and constructs (defaults to the input file's directory).
+* `--json`: Emit structured JSON metadata (`output`, `width`, `height`, `warnings`) for agent workflows.
+
+### Example Agent Prompt
+
+To have an AI agent generate an inspection image from a DaC JSON file:
+
+> Render `path/to/my-detail.json` to a PNG image using the DaC CLI (`npm run render:dac -- path/to/my-detail.json -o /tmp/my-detail.png --theme light --json`). Report any solver warnings and return the output image path so I can open and inspect it.
+
+---
+
 ## Packaging for Release
 
 To package the VS Code extension for manual publication to the marketplace:
