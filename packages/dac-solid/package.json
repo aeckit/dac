@@ -1,6 +1,6 @@
 {
   "name": "@aeckit/dac-solid",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "description": "SolidJS UI components for Drawing-as-Code",
   "type": "module",
   "main": "./dist/index.cjs",
@@ -24,7 +24,7 @@
   "dependencies": {
     "@aeckit/dac-json-builder": "^0.5.0",
     "@aeckit/dac-json-solver": "^0.6.0",
-    "@aeckit/dac-renderer-svg": "^0.6.0",
+    "@aeckit/dac-renderer-svg": "^0.7.0",
     "@aeckit/dac-schema": "^0.7.0"
   },
   "devDependencies": {

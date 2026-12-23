@@ -1,5 +1,13 @@
 # @aeckit/dac-solid
 
+## 1.2.1
+
+### Patch Changes
+
+- 81e18f0: Add unified `renderDocument` entry point, auto-fit/grid/origin `CanvasRenderOptions`, and standalone SVG export helpers (`prepareStandaloneSvg`, `inlineSvgThemeVariables`, `parseSvgViewBox`, `resolveThemeInput`) in `@aeckit/dac-renderer-svg`, and refactor `DacCanvas` in `@aeckit/dac-solid` to delegate document rendering to `renderDocument`.
+- Updated dependencies [81e18f0]
+  - @aeckit/dac-renderer-svg@0.7.0
+
 ## 1.2.0
 
 ### Minor Changes
