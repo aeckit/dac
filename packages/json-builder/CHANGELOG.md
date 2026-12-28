@@ -1,5 +1,12 @@
 # @aeckit/dac-json-builder
 
+## 0.5.1
+
+### Patch Changes
+
+- Updated dependencies [6b631e6]
+  - @aeckit/dac-schema@0.8.0
+
 ## 0.5.0
 
 ### Minor Changes
