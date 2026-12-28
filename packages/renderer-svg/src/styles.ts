@@ -68,33 +68,29 @@ export function getStyles(theme: CadTheme = BlueprintTheme): string {
         }
       }
 
-      .selected-highlight rect:not(.cad-hit-area), 
-      .selected-highlight circle:not(.cad-hit-area),
-      .selected-highlight line:not(.cad-hit-area),
-      .selected-highlight polyline:not(.cad-hit-area),
-      .selected-highlight polygon:not(.cad-hit-area),
-      .selected-highlight path:not(.cad-hit-area) {
+      .selected-highlight rect:not(.cad-hit-area):not([stroke="none"]),
+      .selected-highlight circle:not(.cad-hit-area):not([stroke="none"]),
+      .selected-highlight line:not(.cad-hit-area):not([stroke="none"]),
+      .selected-highlight polyline:not(.cad-hit-area):not([stroke="none"]),
+      .selected-highlight polygon:not(.cad-hit-area):not([stroke="none"]),
+      .selected-highlight path:not(.cad-hit-area):not([stroke="none"]) {
         stroke: var(--cad-sel-stroke) !important;
-        vector-effect: non-scaling-stroke;
-        stroke-width: 2.5px !important;
-        filter: drop-shadow(0 0 0.04 rgba(6, 182, 212, 0.4));
-        transition: stroke 0.2s ease, stroke-width 0.1s ease;
+        color: var(--cad-sel-stroke) !important;
+        transition: stroke 0.2s ease;
       }
       .selected-highlight text {
         fill: var(--cad-sel-stroke) !important;
-        filter: drop-shadow(0 0 0.04 rgba(6, 182, 212, 0.4));
         transition: fill 0.2s ease;
       }
-      .interactive-component:hover rect:not(.cad-hit-area),
-      .interactive-component:hover circle:not(.cad-hit-area),
-      .interactive-component:hover line:not(.cad-hit-area),
-      .interactive-component:hover polyline:not(.cad-hit-area),
-      .interactive-component:hover polygon:not(.cad-hit-area),
-      .interactive-component:hover path:not(.cad-hit-area) {
+      .interactive-component:hover rect:not(.cad-hit-area):not([stroke="none"]),
+      .interactive-component:hover circle:not(.cad-hit-area):not([stroke="none"]),
+      .interactive-component:hover line:not(.cad-hit-area):not([stroke="none"]),
+      .interactive-component:hover polyline:not(.cad-hit-area):not([stroke="none"]),
+      .interactive-component:hover polygon:not(.cad-hit-area):not([stroke="none"]),
+      .interactive-component:hover path:not(.cad-hit-area):not([stroke="none"]) {
         stroke: var(--cad-sel-hover) !important;
-        vector-effect: non-scaling-stroke;
-        stroke-width: 2px !important;
-        transition: stroke 0.15s ease, stroke-width 0.15s ease;
+        color: var(--cad-sel-hover) !important;
+        transition: stroke 0.15s ease;
       }
       
       .interactive-component:hover text {

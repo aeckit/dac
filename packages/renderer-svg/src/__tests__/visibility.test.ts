@@ -123,4 +123,14 @@ describe('@aeckit/dac-renderer-svg hidden geometry rendering', () => {
     expect(printOnly.svg).toContain('cx="0"');
     expect(printOnly.svg).not.toContain('cx="5"');
   });
+
+  it('highlights hovered and selected geometries via color without overriding stroke-width or vector-effect', () => {
+    const { svg } = renderDocument(sampleDoc, { theme: PaperTheme, isInteractive: true });
+
+    expect(svg).toContain('.interactive-component:hover rect:not(.cad-hit-area):not([stroke="none"])');
+    expect(svg).toContain('.selected-highlight rect:not(.cad-hit-area):not([stroke="none"])');
+    expect(svg).not.toContain('vector-effect: non-scaling-stroke');
+    expect(svg).not.toContain('stroke-width: 2px !important');
+    expect(svg).not.toContain('stroke-width: 2.5px !important');
+  });
 });

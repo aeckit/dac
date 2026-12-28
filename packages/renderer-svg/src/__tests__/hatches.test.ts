@@ -60,12 +60,12 @@ describe('architectural hatches & plan-scale rendering', () => {
     expect(resolveHitAreaStrokeWidth(1 / 96)).toBeCloseTo(19.2);
   });
 
-  it('includes polygon and polyline with non-scaling-stroke in selection and hover CSS', () => {
+  it('includes polygon and polyline in selection and hover CSS without overriding stroke-width', () => {
     const styles = getStyles();
-    expect(styles).toContain('.selected-highlight polyline:not(.cad-hit-area)');
-    expect(styles).toContain('.selected-highlight polygon:not(.cad-hit-area)');
-    expect(styles).toContain('.interactive-component:hover polyline:not(.cad-hit-area)');
-    expect(styles).toContain('.interactive-component:hover polygon:not(.cad-hit-area)');
-    expect(styles).toContain('vector-effect: non-scaling-stroke');
+    expect(styles).toContain('.selected-highlight polyline:not(.cad-hit-area):not([stroke="none"])');
+    expect(styles).toContain('.selected-highlight polygon:not(.cad-hit-area):not([stroke="none"])');
+    expect(styles).toContain('.interactive-component:hover polyline:not(.cad-hit-area):not([stroke="none"])');
+    expect(styles).toContain('.interactive-component:hover polygon:not(.cad-hit-area):not([stroke="none"])');
+    expect(styles).not.toContain('vector-effect: non-scaling-stroke');
   });
 });
