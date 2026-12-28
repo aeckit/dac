@@ -43,6 +43,7 @@ export interface RenderDocumentOptions {
   isInteractive?: boolean;
   showGrid?: boolean;
   showOrigin?: boolean;
+  showHidden?: boolean;
   sandboxWidth?: number;
   sandboxHeight?: number;
 }
@@ -70,8 +71,8 @@ function renderCatalogThumbnail(
   const scale = 'scale' in doc && typeof doc.scale === 'string' ? resolveScaleMultiplier(doc.scale) : 1;
   const groups = solveDocumentGeometry(doc as any, scale, {}, 0, constructResolver);
   const warnings = groups.flatMap((g) => g.warnings || []);
-  const geometries = renderSolvedGroups(groups, scale, 0, false);
-  const bounds = computeBoundingBox(groups);
+  const geometries = renderSolvedGroups(groups, scale, 0, false, false);
+  const bounds = computeBoundingBox(groups, { includeHidden: false });
 
   const padding = Math.max(bounds.width, bounds.height) * paddingRatio + 1;
   const vbX = bounds.minX - padding;
@@ -193,7 +194,11 @@ export function renderDocument(doc: any, options: RenderDocumentOptions = {}): R
   if (doc.type === 'CAD::Plan') {
     const layout = solvePlanDocument(doc as PlanDocument, constructResolver);
     return {
-      svg: renderSolvedPlan(layout, isInteractive, resolvedTheme, { showGrid, showOrigin }),
+      svg: renderSolvedPlan(layout, isInteractive, resolvedTheme, {
+        showGrid,
+        showOrigin,
+        showHidden: options.showHidden,
+      }),
       warnings: layout.groups.flatMap((g) => g.warnings || []),
       resolvedTheme,
     };
@@ -201,7 +206,13 @@ export function renderDocument(doc: any, options: RenderDocumentOptions = {}): R
 
   const layout = solveDetailDocument(doc as DetailDocument, sandboxWidth, sandboxHeight, constructResolver);
   return {
-    svg: renderSolvedDetail(layout, isInteractive, resolvedTheme, { fit, paddingRatio, showGrid, showOrigin }),
+    svg: renderSolvedDetail(layout, isInteractive, resolvedTheme, {
+      fit,
+      paddingRatio,
+      showGrid,
+      showOrigin,
+      showHidden: options.showHidden,
+    }),
     warnings: layout.groups.flatMap((g) => g.warnings || []),
     resolvedTheme,
   };

@@ -37,8 +37,8 @@ export function renderThumbnailSvg(
 
   // Solve geometry with Cartesian Y=0 at origin
   const groups = solveDocumentGeometry(doc as any, scale, {}, 0, constructResolver);
-  const geometries = renderSolvedGroups(groups, scale, 0, false);
-  const bounds = computeBoundingBox(groups);
+  const geometries = renderSolvedGroups(groups, scale, 0, false, false);
+  const bounds = computeBoundingBox(groups, { includeHidden: false });
 
   const padding = Math.max(bounds.width, bounds.height) * paddingRatio + 1;
   const vbX = bounds.minX - padding;

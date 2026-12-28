@@ -18,6 +18,7 @@ export function getStyles(theme: CadTheme = BlueprintTheme): string {
         --cad-image-text: ${theme.imageFallbackText};
         --cad-sel-stroke: ${theme.selectionStroke};
         --cad-sel-hover: ${theme.selectionHover};
+        --cad-hidden-stroke: ${theme.hiddenStroke ?? '#a78bfa'};
       }
       
       .blueprint-bg { fill: var(--cad-bg); }
@@ -36,6 +37,35 @@ export function getStyles(theme: CadTheme = BlueprintTheme): string {
       .interactive-component text {
         pointer-events: bounding-box;
         cursor: pointer;
+      }
+
+      .cad-hidden-geometry rect:not(.cad-hit-area):not([stroke="none"]),
+      .cad-hidden-geometry circle:not(.cad-hit-area):not([stroke="none"]),
+      .cad-hidden-geometry line:not(.cad-hit-area):not([stroke="none"]),
+      .cad-hidden-geometry polyline:not(.cad-hit-area):not([stroke="none"]),
+      .cad-hidden-geometry polygon:not(.cad-hit-area):not([stroke="none"]),
+      .cad-hidden-geometry path:not(.cad-hit-area):not([stroke="none"]) {
+        stroke: var(--cad-hidden-stroke) !important;
+        color: var(--cad-hidden-stroke) !important;
+        stroke-dasharray: var(--cad-hidden-dash, 0.1 0.06) !important;
+        fill-opacity: 0.25;
+      }
+      .cad-hidden-geometry rect[stroke="none"],
+      .cad-hidden-geometry polygon[stroke="none"],
+      .cad-hidden-geometry path[stroke="none"] {
+        opacity: 0.35;
+      }
+      .cad-hidden-geometry text {
+        fill: var(--cad-hidden-stroke) !important;
+      }
+      .cad-hidden-geometry image {
+        opacity: 0.35;
+      }
+
+      @media print {
+        .cad-hidden-geometry {
+          display: none !important;
+        }
       }
 
       .selected-highlight rect:not(.cad-hit-area), 
@@ -61,7 +91,7 @@ export function getStyles(theme: CadTheme = BlueprintTheme): string {
       .interactive-component:hover polyline:not(.cad-hit-area),
       .interactive-component:hover polygon:not(.cad-hit-area),
       .interactive-component:hover path:not(.cad-hit-area) {
-        stroke: var(--cad-sel-hover);
+        stroke: var(--cad-sel-hover) !important;
         vector-effect: non-scaling-stroke;
         stroke-width: 2px !important;
         transition: stroke 0.15s ease, stroke-width 0.15s ease;

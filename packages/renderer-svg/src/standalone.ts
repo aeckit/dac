@@ -15,6 +15,7 @@ const THEME_VAR_MAP: Record<string, keyof CadTheme> = {
   '--cad-image-text': 'imageFallbackText',
   '--cad-sel-stroke': 'selectionStroke',
   '--cad-sel-hover': 'selectionHover',
+  '--cad-hidden-stroke': 'hiddenStroke',
 };
 
 /**
@@ -23,10 +24,19 @@ const THEME_VAR_MAP: Record<string, keyof CadTheme> = {
  * SVG rasterizers (such as resvg) render identically to browsers.
  */
 export function inlineSvgThemeVariables(svg: string, theme: CadTheme): string {
-  let result = svg.replace(/var\(\s*(--cad-[a-z-]+)\s*(?:,\s*[^)]+)?\)/g, (match, varName: string) => {
-    const key = THEME_VAR_MAP[varName];
-    return key ? theme[key] : match;
-  });
+  let result = svg.replace(
+    /var\(\s*(--cad-[a-z-]+)\s*(?:,\s*([^)]+))?\)/g,
+    (match, varName: string, fallback?: string) => {
+      const key = THEME_VAR_MAP[varName];
+      if (key) {
+        const value = theme[key];
+        if (value !== undefined) return value;
+        if (key === 'hiddenStroke') return '#a78bfa';
+      }
+      if (fallback !== undefined) return fallback.trim();
+      return match;
+    }
+  );
 
   // Standalone SVG rasterizers often resolve `currentColor` inside <marker> to black
   // instead of the referencing element's color. Substitute the theme's dimensionLine color.

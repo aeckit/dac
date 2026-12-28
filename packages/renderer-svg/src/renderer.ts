@@ -5,34 +5,64 @@ import { getDefs } from './defs';
 import { getStyles } from './styles';
 
 /**
- * Converts SolvedGroups into SVG markup string
+ * Converts SolvedGroups into SVG markup string.
+ * When `showHidden` is false (default for non-interactive/print renders),
+ * hidden groups and shapes (`visible: false`) are omitted completely.
+ * When `showHidden` is true (default for interactive renders), hidden groups
+ * and shapes are rendered with `.cad-hidden-geometry` styling (light purple dashed).
  */
 export function renderSolvedGroups(
   groups: SolvedGroup[],
   scale: number,
   canvasHeight = 18,
-  isInteractive = true
+  isInteractive = true,
+  showHidden = isInteractive
 ): string {
   const renderedGroups: string[] = [];
+  const safeScale = scale > 0 ? scale : 1;
+  const hiddenDash = `${Number((0.1 / safeScale).toFixed(4))} ${Number((0.06 / safeScale).toFixed(4))}`;
 
   for (const group of groups) {
+    const isGroupHidden = group.visible === false;
+    if (isGroupHidden && !showHidden) continue;
+
     const svgNodes: string[] = [];
 
     for (const shape of group.shapes) {
+      const isShapeHidden = isGroupHidden || shape.visible === false;
+      if (isShapeHidden && !showHidden) continue;
+
       const drawer = L1_REGISTRY[shape.type];
       if (!drawer) continue;
 
       try {
         const svg = drawer(shape, scale, canvasHeight);
-        svgNodes.push(svg);
+        if (!isGroupHidden && shape.visible === false) {
+          svgNodes.push(
+            `<g class="cad-hidden-geometry" data-visible="false" style="--cad-hidden-dash: ${hiddenDash};">\n${svg}\n</g>`
+          );
+        } else {
+          svgNodes.push(svg);
+        }
       } catch (err) {
         console.error(`Failed to render shape "${shape.type}":`, err);
       }
     }
 
-    const interactiveClasses = isInteractive ? 'interactive-component pointer-cursor' : '';
+    if (!showHidden && svgNodes.length === 0 && group.shapes.length > 0) continue;
+
+    const groupClasses = [
+      isInteractive ? 'interactive-component pointer-cursor' : '',
+      isGroupHidden ? 'cad-hidden-geometry' : '',
+    ]
+      .filter(Boolean)
+      .join(' ');
+    const hiddenAttrs = isGroupHidden
+      ? ` data-visible="false" style="--cad-hidden-dash: ${hiddenDash};"`
+      : '';
+
     renderedGroups.push(`
-      <g data-component-id="${group.componentId}" data-component-type="${group.componentType || ''}" class="${interactiveClasses}">
+      <g data-component-id="${group.componentId}" data-component-type="${group.componentType || ''}" class="${groupClasses}"${hiddenAttrs}>
         ${svgNodes.join('\n')}
       </g>
     `);
@@ -70,6 +100,7 @@ export interface CanvasRenderOptions {
   paddingRatio?: number;
   showGrid?: boolean;
   showOrigin?: boolean;
+  showHidden?: boolean;
 }
 
 function buildGridSvg(vbX: number, vbY: number, vbW: number, vbH: number, pad: number): { defs: string; rect: string } {
@@ -96,10 +127,11 @@ export function renderSolvedDetail(
   const { scaleMultiplier, canvasWidth, canvasHeight, groups } = layout;
   const showGrid = options.showGrid ?? true;
   const showOrigin = options.showOrigin ?? true;
+  const showHidden = options.showHidden ?? isInteractive;
   const fit = options.fit ?? false;
   const paddingRatio = options.paddingRatio ?? 0.15;
 
-  const geometries = renderSolvedGroups(groups, scaleMultiplier, canvasHeight, isInteractive);
+  const geometries = renderSolvedGroups(groups, scaleMultiplier, canvasHeight, isInteractive, showHidden);
 
   let vbX = 0;
   let vbY = 0;
@@ -107,7 +139,7 @@ export function renderSolvedDetail(
   let vbH = canvasHeight;
 
   if (fit) {
-    const bounds = computeBoundingBox(groups);
+    const bounds = computeBoundingBox(groups, { includeHidden: showHidden });
     if (bounds.hasGeometry) {
       const svgMinX = 1 + bounds.minX * scaleMultiplier;
       const svgMaxX = 1 + bounds.maxX * scaleMultiplier;
@@ -161,16 +193,18 @@ export function renderSolvedPlan(
   const { scaleMultiplier, bounds, groups } = layout;
   const showGrid = options.showGrid ?? true;
   const showOrigin = options.showOrigin ?? true;
+  const showHidden = options.showHidden ?? isInteractive;
 
-  const geometries = renderSolvedGroups(groups, scaleMultiplier, 0, isInteractive);
+  const geometries = renderSolvedGroups(groups, scaleMultiplier, 0, isInteractive, showHidden);
+  const effectiveBounds = showHidden ? bounds : computeBoundingBox(groups, { includeHidden: false });
 
   const paperPad = 1.0;
-  const contentW = bounds.hasGeometry ? bounds.width * scaleMultiplier : 10;
-  const contentH = bounds.hasGeometry ? bounds.height * scaleMultiplier : 7;
+  const contentW = effectiveBounds.hasGeometry ? effectiveBounds.width * scaleMultiplier : 10;
+  const contentH = effectiveBounds.hasGeometry ? effectiveBounds.height * scaleMultiplier : 7;
   const vbW = Math.max(contentW + paperPad * 2, 12);
   const vbH = Math.max(contentH + paperPad * 2, 9);
-  const centerX = bounds.hasGeometry ? ((bounds.minX + bounds.maxX) / 2) * scaleMultiplier : 5;
-  const centerY = bounds.hasGeometry ? -((bounds.minY + bounds.maxY) / 2) * scaleMultiplier : -3.5;
+  const centerX = effectiveBounds.hasGeometry ? ((effectiveBounds.minX + effectiveBounds.maxX) / 2) * scaleMultiplier : 5;
+  const centerY = effectiveBounds.hasGeometry ? -((effectiveBounds.minY + effectiveBounds.maxY) / 2) * scaleMultiplier : -3.5;
   const vbX = centerX - vbW / 2;
   const vbY = centerY - vbH / 2;
   const originExtent = isInteractive ? 50000 : Math.max(Math.abs(vbX) + vbW, Math.abs(vbY) + vbH) / Math.max(scaleMultiplier, 1e-4) + 10;

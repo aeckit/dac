@@ -13,6 +13,7 @@ export interface CadTheme {
   imageFallbackText: string;
   selectionStroke: string;
   selectionHover: string;
+  hiddenStroke?: string;
 }
 
 export const BlueprintTheme: CadTheme = {
@@ -29,7 +30,8 @@ export const BlueprintTheme: CadTheme = {
   imageFallbackBorder: '#475569',
   imageFallbackText: '#94a3b8',
   selectionStroke: '#06b6d4',
-  selectionHover: '#38bdf8'
+  selectionHover: '#38bdf8',
+  hiddenStroke: '#c4b5fd'
 };
 
 export const PaperTheme: CadTheme = {
@@ -46,5 +48,6 @@ export const PaperTheme: CadTheme = {
   imageFallbackBorder: '#cbd5e1',
   imageFallbackText: '#64748b',
   selectionStroke: '#3b82f6',
-  selectionHover: '#2563eb'
+  selectionHover: '#2563eb',
+  hiddenStroke: '#a78bfa'
 };
