@@ -1,6 +1,7 @@
 import type { GeometryPrimitive, DiagnosticWarning } from './types';
 import { evaluateExpression, evaluateStringTemplate, hasExpressionToken, STRING_TEMPLATE_FIELDS } from './expressions';
 import { translatePrimitive, rotatePrimitiveAround } from './transforms';
+import { isShapeVisible } from './visibility';
 
 export const MAX_ARRAY_ITEMS = 1000;
 export const MAX_ARRAY_DEPTH = 4;
@@ -118,6 +119,7 @@ export interface ExpandContext {
   budget: { remaining: number };
   warnings: DiagnosticWarning[];
   rootComponentId?: string;
+  parentVisible?: boolean;
 }
 
 /**
@@ -134,21 +136,29 @@ export function expandPrimitive(
     budget: { remaining: MAX_ARRAY_ITEMS },
     warnings: [],
     rootComponentId: shape?.componentId,
+    parentVisible: true,
   };
 
-  if (shape.visible !== undefined) {
-    const isVisible = evaluateExpression(shape.visible, params);
-    if (isVisible === false || isVisible === 'false' || isVisible === 0) {
-      return { shapes: [], warnings: context.warnings };
-    }
-  }
+  const effectiveVisible = (context.parentVisible ?? true) && isShapeVisible(shape, params);
 
   if (isPolygonType(shape.type)) {
-    return { shapes: [expandPolygon(shape, params)], warnings: context.warnings };
+    const poly: any = expandPolygon(shape, params);
+    if (!effectiveVisible) {
+      poly.visible = false;
+    } else if (shape.visible !== undefined) {
+      poly.visible = true;
+    }
+    return { shapes: [poly], warnings: context.warnings };
   }
 
   if (!isLinearArrayType(shape.type) && !isPolarArrayType(shape.type)) {
-    return { shapes: [preEvaluateLeafFields(shape, params)], warnings: context.warnings };
+    const leaf = preEvaluateLeafFields(shape, params);
+    if (!effectiveVisible) {
+      leaf.visible = false;
+    } else if (shape.visible !== undefined) {
+      leaf.visible = true;
+    }
+    return { shapes: [leaf], warnings: context.warnings };
   }
 
   if (context.depth >= MAX_ARRAY_DEPTH) {
@@ -183,6 +193,7 @@ export function expandPrimitive(
         const sub = expandPrimitive(item, childParams, {
           ...context,
           depth: context.depth + 1,
+          parentVisible: effectiveVisible,
         });
         for (const leaf of sub.shapes) {
           if (context.budget.remaining <= 0) break;

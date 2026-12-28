@@ -1,6 +1,7 @@
 export * from './types';
 export * from './scale';
 export * from './expressions';
+export * from './visibility';
 export * from './transforms';
 export * from './expanders';
 export * from './constructs';

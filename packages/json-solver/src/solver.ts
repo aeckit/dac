@@ -14,6 +14,7 @@ import type {
 } from './types';
 import { evaluateExpression } from './expressions';
 import { evaluatePrimitive } from './evaluatePrimitive';
+import { isShapeVisible } from './visibility';
 import { resolveScaleMultiplier } from './scale';
 import { resolveConstructGeometry, resolveDocumentParameters } from './constructs';
 import { isExpandableType, expandPrimitive } from './expanders';
@@ -28,7 +29,7 @@ function solveStandardGeometryItems(
   resolvedParams: Record<string, any>,
   constructResolver?: (id: string) => ConstructDocument | undefined
 ): SolvedGroup[] {
-  const groups: Record<string, { type: string; shapes: SolvedPrimitive[]; warnings: import('./types').DiagnosticWarning[] }> = {};
+  const groups: Record<string, { type: string; shapes: SolvedPrimitive[]; visible: boolean; warnings: import('./types').DiagnosticWarning[] }> = {};
   let autoIndex = 0;
 
   for (const shape of geometry) {
@@ -37,6 +38,8 @@ function solveStandardGeometryItems(
       shapeWarnings.push({ message: 'Missing componentId. Interactivity may be unstable.' });
     }
 
+    const shapeVisible = isShapeVisible(shape, resolvedParams);
+
     if (shape.type === 'ConstructReference') {
       const sRef: any = shape;
       const evaluatedRef = {
@@ -44,6 +47,7 @@ function solveStandardGeometryItems(
         ...(sRef.x !== undefined ? { x: evaluateExpression(sRef.x, resolvedParams) } : {}),
         ...(sRef.y !== undefined ? { y: evaluateExpression(sRef.y, resolvedParams) } : {}),
         ...(sRef.rotation !== undefined ? { rotation: evaluateExpression(sRef.rotation, resolvedParams) } : {}),
+        ...(sRef.visible !== undefined ? { visible: shapeVisible } : {}),
       };
       const validationResult = ConstructReferenceSchema.safeParse(evaluatedRef);
       if (!validationResult.success) {
@@ -59,16 +63,16 @@ function solveStandardGeometryItems(
           const cid: string = String(shape.componentId || `shape_${autoIndex++}`);
           const ctype: string = 'ConstructReference';
           
-          if (!groups[cid]) groups[cid] = { type: ctype, shapes: [], warnings: shapeWarnings.map(w => ({...w, componentId: cid})) };
+          if (!groups[cid]) {
+            groups[cid] = { type: ctype, shapes: [], visible: shapeVisible, warnings: shapeWarnings.map(w => ({...w, componentId: cid})) };
+          } else {
+            groups[cid].visible = groups[cid].visible || shapeVisible;
+          }
 
           for (const childShape of resolvedShapes) {
-            if (childShape.visible !== undefined) {
-              const isVisible = evaluateExpression(childShape.visible, {});
-              if (isVisible === false || isVisible === 'false' || isVisible === 0) continue;
-            }
-
             try {
               const solved = evaluatePrimitive(childShape, resolvedParams);
+              if (!shapeVisible) solved.visible = false;
               groups[cid].shapes.push(solved);
             } catch (err) {
               console.warn('Skipped malformed construct child in solver:', err);
@@ -79,11 +83,6 @@ function solveStandardGeometryItems(
       continue;
     }
 
-    if (shape.visible !== undefined) {
-      const isVisible = evaluateExpression(shape.visible, resolvedParams);
-      if (isVisible === false || isVisible === 'false' || isVisible === 0) continue;
-    }
-
     try {
       const cid: string = String(shape.componentId || `shape_${autoIndex++}`);
       const ctype: string = shape.type ? String(shape.type.split('::').pop() || 'Shape') : 'Unknown';
@@ -92,7 +91,11 @@ function solveStandardGeometryItems(
         const { shapes: expandedShapes, warnings: expandWarnings } = expandPrimitive(shape, resolvedParams);
         shapeWarnings.push(...expandWarnings);
 
-        if (!groups[cid]) groups[cid] = { type: ctype, shapes: [], warnings: [] };
+        if (!groups[cid]) {
+          groups[cid] = { type: ctype, shapes: [], visible: shapeVisible, warnings: [] };
+        } else {
+          groups[cid].visible = groups[cid].visible || shapeVisible;
+        }
 
         for (const leaf of expandedShapes) {
           if (leaf.type === 'ConstructReference' && constructResolver) {
@@ -101,6 +104,7 @@ function solveStandardGeometryItems(
               const resolvedChildren = resolveConstructGeometry(leaf, constructDoc, resolvedParams);
               for (const childShape of resolvedChildren) {
                 const solvedChild = evaluatePrimitive(childShape, resolvedParams);
+                if (!shapeVisible) solvedChild.visible = false;
                 groups[cid].shapes.push(solvedChild);
               }
             }
@@ -109,6 +113,7 @@ function solveStandardGeometryItems(
 
           const leafType = leaf.type ? String(leaf.type.split('::').pop() || 'Shape') : 'Unknown';
           const solved = evaluatePrimitive(leaf, resolvedParams);
+          if (!shapeVisible) solved.visible = false;
           shapeWarnings.push(...validateSolvedPrimitive(solved, leafType));
           groups[cid].shapes.push(solved);
         }
@@ -121,7 +126,11 @@ function solveStandardGeometryItems(
       const validationWarnings = validateSolvedPrimitive(solved, ctype);
       shapeWarnings.push(...validationWarnings);
 
-      if (!groups[cid]) groups[cid] = { type: ctype, shapes: [], warnings: shapeWarnings.map(w => ({...w, componentId: cid})) };
+      if (!groups[cid]) {
+        groups[cid] = { type: ctype, shapes: [], visible: shapeVisible, warnings: shapeWarnings.map(w => ({...w, componentId: cid})) };
+      } else {
+        groups[cid].visible = groups[cid].visible || shapeVisible;
+      }
       groups[cid].shapes.push(solved);
     } catch (err) {
       console.warn('Skipped malformed shape in solver:', err);
@@ -132,6 +141,7 @@ function solveStandardGeometryItems(
     componentId: cid,
     componentType: group.type,
     shapes: group.shapes,
+    ...(group.visible === false ? { visible: false } : {}),
     warnings: group.warnings
   }));
 }

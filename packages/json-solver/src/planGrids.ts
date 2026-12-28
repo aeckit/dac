@@ -1,6 +1,7 @@
 import type { DiagnosticWarning, GeometryPrimitive, SolvedGroup, SolvedPrimitive } from './types';
 import type { BoundingBox } from './bounds';
 import { evaluateExpression, evaluateStringTemplate } from './expressions';
+import { isShapeVisible } from './visibility';
 
 export function isGridType(type?: string): boolean {
   return type === 'CAD::Plan::Grid' || type === 'Grid';
@@ -23,6 +24,7 @@ export interface EvaluatedGrid {
   color: string;
   strokeWidth: number;
   strokeDasharray: string;
+  visible: boolean;
   warnings: DiagnosticWarning[];
 }
 
@@ -54,10 +56,7 @@ export function extractPlanGrids(
     if (!isGridType(shape.type)) continue;
     const s: any = shape;
 
-    if (s.visible !== undefined) {
-      const isVisible = evaluateExpression(s.visible, params);
-      if (isVisible === false || isVisible === 'false' || isVisible === 0) continue;
-    }
+    const visible = isShapeVisible(s, params);
 
     const warnings: DiagnosticWarning[] = [];
     const cid = String(s.componentId || `grid_${autoIndex++}`);
@@ -119,6 +118,7 @@ export function extractPlanGrids(
       color,
       strokeWidth,
       strokeDasharray,
+      visible,
       warnings,
     });
   }
@@ -221,10 +221,17 @@ export function expandPlanGrids(
       addBubble(x2 + ux * r, y2 + uy * r, 'end');
     }
 
+    if (!grid.visible) {
+      for (const s of shapes) {
+        s.visible = false;
+      }
+    }
+
     return {
       componentId: grid.componentId,
       componentType: 'Grid',
       shapes,
+      ...(grid.visible === false ? { visible: false } : {}),
       warnings: grid.warnings,
     };
   });

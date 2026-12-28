@@ -112,6 +112,7 @@ export interface SolvedGroup {
   componentId: string;
   componentType: string;
   shapes: SolvedPrimitive[];
+  visible?: boolean;
   warnings?: DiagnosticWarning[];
 }
 

@@ -1,7 +1,8 @@
 import type { GeometryPrimitive, ConstructDocument } from './types';
 import { evaluateExpression, evaluateStringTemplate } from './expressions';
-import { expandPrimitive } from './expanders';
+import { expandPrimitive, MAX_ARRAY_ITEMS } from './expanders';
 import { rotatePrimitiveAround, translatePrimitive } from './transforms';
+import { isShapeVisible } from './visibility';
 
 export function resolveDocumentParameters(
   doc?: { parameters?: Record<string, any> } | null,
@@ -69,12 +70,19 @@ export function resolveConstructGeometry(
   const refX = Number(evaluateExpression(s.x || 0, globalParams));
   const refY = Number(evaluateExpression(s.y || 0, globalParams));
   const refRot = Number(evaluateExpression(s.rotation || 0, globalParams));
+  const refVisible = isShapeVisible(s, globalParams);
 
   const results: GeometryPrimitive[] = [];
   let childAutoIndex = 0;
 
   for (const child of constructDoc.geometry) {
-    const { shapes: expandedChildren } = expandPrimitive(child, resolvedParams);
+    const { shapes: expandedChildren } = expandPrimitive(child, resolvedParams, {
+      depth: 0,
+      budget: { remaining: MAX_ARRAY_ITEMS },
+      warnings: [],
+      rootComponentId: s.componentId,
+      parentVisible: refVisible,
+    });
 
     for (const leaf of expandedChildren) {
       const rotated = refRot !== 0 ? rotatePrimitiveAround(leaf, 0, 0, refRot, true) : leaf;

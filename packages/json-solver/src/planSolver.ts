@@ -65,12 +65,21 @@ export function solvePlanGeometry(
     constructResolver
   );
   const joinedShapes = resolvePlanWallJoins(evaluatedWalls, openingsByWall);
-  const wallGroups: SolvedGroup[] = evaluatedWalls.map((wall) => ({
-    componentId: wall.componentId,
-    componentType: 'Wall',
-    shapes: joinedShapes.get(wall.componentId) ?? [],
-    warnings: wall.warnings,
-  }));
+  const wallGroups: SolvedGroup[] = evaluatedWalls.map((wall) => {
+    const shapes = joinedShapes.get(wall.componentId) ?? [];
+    if (!wall.visible) {
+      for (const shape of shapes) {
+        shape.visible = false;
+      }
+    }
+    return {
+      componentId: wall.componentId,
+      componentType: 'Wall',
+      shapes,
+      ...(wall.visible === false ? { visible: false } : {}),
+      warnings: wall.warnings,
+    };
+  });
 
   // Pass 2b: Remaining non-grid, non-wall, non-door primitives (dimensions, text, constructs, polylines, etc.)
   const otherPrimitives = doc.geometry.filter(

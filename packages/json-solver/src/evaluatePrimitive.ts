@@ -1,5 +1,6 @@
 import type { GeometryPrimitive, SolvedPrimitive } from './types';
 import { evaluateExpression, evaluateStringTemplate } from './expressions';
+import { isShapeVisible } from './visibility';
 
 /**
  * Evaluates a single leaf GeometryPrimitive with expressions resolved down to concrete values.
@@ -15,6 +16,10 @@ export function evaluatePrimitive(
     type: s.type,
     componentId: s.componentId,
   };
+
+  if (s.visible !== undefined) {
+    result.visible = isShapeVisible(s, params);
+  }
 
   // String-template fields (preserve leading zeros, hyphens, CSS strings)
   if (s.color !== undefined) result.color = evaluateStringTemplate(s.color, params);

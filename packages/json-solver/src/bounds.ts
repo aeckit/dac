@@ -56,10 +56,19 @@ function includeArcBounds(
   }
 }
 
+export interface BoundingBoxOptions {
+  /** Whether to include groups/shapes with `visible: false`. Defaults to `true`. */
+  includeHidden?: boolean;
+}
+
 /**
  * Computes the exact Cartesian 2D bounding box across all shapes in solved groups.
  */
-export function computeBoundingBox(groups: SolvedGroup[]): BoundingBox {
+export function computeBoundingBox(
+  groups: SolvedGroup[],
+  options: BoundingBoxOptions = {}
+): BoundingBox {
+  const includeHidden = options.includeHidden ?? true;
   let minX = Infinity;
   let minY = Infinity;
   let maxX = -Infinity;
@@ -77,7 +86,9 @@ export function computeBoundingBox(groups: SolvedGroup[]): BoundingBox {
   };
 
   for (const group of groups) {
+    if (!includeHidden && group.visible === false) continue;
     for (const shape of group.shapes as any[]) {
+      if (!includeHidden && shape.visible === false) continue;
       if (shape.type === 'CAD::Shape::Rectangle' || shape.type === 'Rectangle') {
         const x = Number(shape.x ?? 0);
         const y = Number(shape.y ?? 0);

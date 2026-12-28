@@ -15,6 +15,7 @@ import type {
   SolvedPrimitive,
 } from './types';
 import { evaluateExpression, evaluateStringTemplate } from './expressions';
+import { isShapeVisible } from './visibility';
 import { resolveConstructGeometry, resolveConstructParameters } from './constructs';
 import { evaluatePrimitive } from './evaluatePrimitive';
 import { mirrorPrimitive, rotatePrimitiveAround, translatePrimitive } from './transforms';
@@ -168,10 +169,7 @@ export function evaluatePlanDoors(
 
   for (const raw of geometry as any[]) {
     if (!isDoorType(raw.type)) continue;
-    if (raw.visible !== undefined) {
-      const vis = evaluateExpression(raw.visible, params);
-      if (vis === false || vis === 0 || vis === 'false') continue;
-    }
+    const visible = isShapeVisible(raw, params);
 
     const componentId = raw.componentId || `door_${autoIdx++}`;
     const warnings: DiagnosticWarning[] = [];
@@ -182,7 +180,13 @@ export function evaluatePlanDoors(
         componentId,
         message: `Door "${componentId}" references missing host wall "${raw.hostWallId}".`,
       });
-      doorGroups.push({ componentId, componentType: 'Door', shapes: [], warnings });
+      doorGroups.push({
+        componentId,
+        componentType: 'Door',
+        shapes: [],
+        ...(visible === false ? { visible: false } : {}),
+        warnings,
+      });
       continue;
     }
 
@@ -357,10 +361,17 @@ export function evaluatePlanDoors(
       });
     }
 
+    if (!visible) {
+      for (const s of shapes) {
+        s.visible = false;
+      }
+    }
+
     doorGroups.push({
       componentId,
       componentType: 'Door',
       shapes,
+      ...(visible === false ? { visible: false } : {}),
       warnings,
     });
   }

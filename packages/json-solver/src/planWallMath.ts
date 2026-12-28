@@ -12,6 +12,7 @@ import type {
   WallType,
 } from '@aeckit/dac-schema';
 import { evaluateExpression, evaluateStringTemplate } from './expressions';
+import { isShapeVisible } from './visibility';
 
 export function isWallType(type?: string): boolean {
   return type === 'CAD::Plan::Wall' || type === 'Wall';
@@ -61,6 +62,7 @@ export interface EvaluatedWall {
   strokeDasharray?: string;
   fill?: string;
   hatch?: string;
+  visible: boolean;
   warnings: DiagnosticWarning[];
 }
 
@@ -247,6 +249,7 @@ export function evaluatePlanWalls(
     y2: number;
     role: WallRole;
     wallTypeDef?: WallType;
+    visible: boolean;
     warnings: DiagnosticWarning[];
   }> = [];
 
@@ -254,10 +257,7 @@ export function evaluatePlanWalls(
   for (const shape of geometry) {
     if (!isWallType(shape.type)) continue;
     const s: any = shape;
-    if (s.visible !== undefined) {
-      const isVisible = evaluateExpression(s.visible, params);
-      if (isVisible === false || isVisible === 'false' || isVisible === 0) continue;
-    }
+    const visible = isShapeVisible(s, params);
 
     const warnings: DiagnosticWarning[] = [];
     const cid = String(s.componentId || `wall_${autoIndex++}`);
@@ -276,7 +276,7 @@ export function evaluatePlanWalls(
     }
 
     const role: WallRole = s.role ?? wallTypeDef?.defaultRole ?? 'interior';
-    prelim.push({ raw: s, componentId: cid, x1, y1, x2, y2, role, wallTypeDef, warnings });
+    prelim.push({ raw: s, componentId: cid, x1, y1, x2, y2, role, wallTypeDef, visible, warnings });
   }
 
   const autoSides = detectAutoExteriorSides(prelim);
@@ -415,6 +415,7 @@ export function evaluatePlanWalls(
       strokeDasharray,
       fill,
       hatch,
+      visible: item.visible,
       warnings: item.warnings,
     };
   });
@@ -442,6 +443,7 @@ export function expandWallToPolylines(wall: EvaluatedWall): SolvedPrimitive[] {
       ...(wall.strokeDasharray ? { strokeDasharray: wall.strokeDasharray } : {}),
       ...(layer.fill ? { fill: layer.fill } : {}),
       ...(layer.hatch ? { hatch: layer.hatch } : {}),
+      ...(wall.visible === false ? { visible: false } : {}),
     };
     return poly;
   });
