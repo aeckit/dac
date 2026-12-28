@@ -22,7 +22,13 @@ export function useSettings() {
     const saved = localStorage.getItem('dac_settings');
     if (saved) {
       try {
-        setSettings({ ...defaultSettings, ...JSON.parse(saved) });
+        const parsed = JSON.parse(saved);
+        const baseTheme = parsed.canvasTheme === 'blueprint' ? BlueprintTheme : PaperTheme;
+        setSettings({
+          ...defaultSettings,
+          ...parsed,
+          customTheme: { ...baseTheme, ...(parsed.customTheme || {}) },
+        });
       } catch(e) {}
     }
     isInitialized = true;
