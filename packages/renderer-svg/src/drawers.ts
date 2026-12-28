@@ -223,7 +223,7 @@ export function drawDimension(shape: SolvedPrimitive, scale: number, canvasHeigh
   }
   angle = Math.abs(angle) < 0.0001 ? 0 : Math.round(angle * 1000) / 1000;
 
-  const strokeWidth = (1.5 / 72) / scale;
+  const strokeWidth = resolveStrokeWidth(shape.strokeWidth, scale, 1);
   const fontSize = resolveFontSize(shape.fontSize, scale, 11);
   const secondaryFontSize = fontSize;
   const gap = (3 / 72) / scale;
@@ -313,7 +313,7 @@ export function drawLeader(shape: SolvedPrimitive, scale: number, canvasHeight =
   const fontSize = resolveFontSize(shape.fontSize, scale, 11);
   const hitWidth = resolveHitAreaStrokeWidth(scale);
   
-  const strokeWidth = ((Number(shape.strokeWidth) || 1.5) / 72) / scale;
+  const strokeWidth = resolveStrokeWidth(shape.strokeWidth, scale, 1);
   const dashArray = shape.strokeDasharray && shape.strokeDasharray !== 'none'
     ? ` stroke-dasharray="${shape.strokeDasharray}"`
     : ' stroke-dasharray="none"';

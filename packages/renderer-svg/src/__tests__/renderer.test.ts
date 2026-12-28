@@ -348,6 +348,17 @@ describe('@aeckit/dac-renderer-svg pure SVG generation engine', () => {
     expect(defs).toContain('<marker id="arrow" viewBox="0 0 10 10" refX="10" refY="5"');
   });
 
+  it('defaults dimension and leader strokeWidth to 1.0 pt so marker sizes match and honors dimension strokeWidth', () => {
+    const dimSvg = drawDimension({ type: 'CAD::Annotation::Dimension', x1: 0, y1: 0, x2: 10, y2: 0 }, 1.0, 18);
+    const leaderSvg = drawLeader({ type: 'CAD::Annotation::Leader', x: 0, y: 0, dx: 2, dy: 2, text: 'Note' }, 1.0, 18);
+    const expectedDefault = `stroke-width="${1 / 72}"`;
+    expect(dimSvg).toContain(expectedDefault);
+    expect(leaderSvg).toContain(expectedDefault);
+
+    const thickDimSvg = drawDimension({ type: 'CAD::Annotation::Dimension', x1: 0, y1: 0, x2: 10, y2: 0, strokeWidth: 2 }, 1.0, 18);
+    expect(thickDimSvg).toContain(`stroke-width="${2 / 72}"`);
+  });
+
   it('draws an open SVG polyline with Cartesian +Y inversion and hit area', () => {
     const shape = {
       type: 'CAD::Shape::Polyline',

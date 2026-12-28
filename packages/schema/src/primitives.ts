@@ -122,7 +122,7 @@ export const LeaderSchema = BaseShapeSchema.extend({
   dx: z.number().default(0.75),
   dy: z.number().default(0.5),
   shoulderLength: z.number().default(0.25).optional(),
-  strokeWidth: NumOrExprSchema.default(1.5).optional(),
+  strokeWidth: NumOrExprSchema.default(1).optional(),
   strokeDasharray: z.string().default('none').optional(),
   color: z.string().default('auto').optional(),
   fontSize: NumOrExprSchema.default(11).optional(),
