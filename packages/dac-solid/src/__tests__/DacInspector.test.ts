@@ -193,7 +193,7 @@ describe('@aeckit/dac-solid DacInspector component tests', () => {
     const idxNotes = sectionTitles.indexOf('Notes');
     const idxViewports = sectionTitles.indexOf('Viewports');
     const idxTitleBlock = sectionTitles.indexOf('Title Block');
-    const idxGeometries = sectionTitles.indexOf('Geometries');
+    const idxGeometries = sectionTitles.indexOf('Geometries (1)');
 
     expect(idxParams).toBeGreaterThanOrEqual(0);
     expect(idxNotes).toBeGreaterThan(idxParams);

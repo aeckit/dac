@@ -1,4 +1,4 @@
-import { Show, For, createTrackedEffect } from 'solid-js';
+import { Show, For } from 'solid-js';
 import { useDac } from '../hooks/useDac';
 import { resolvePlanParameters } from '@aeckit/dac-json-solver';
 import { DocumentParametersInspector, ConstructReferenceInspector } from './ParametersInspector';
@@ -6,6 +6,8 @@ import { PlanDefaultsInspector } from './PlanDefaultsInspector';
 import { NotesInspector } from './NotesInspector';
 import { ELEMENT_EXCLUDED_PROPERTY_KEYS } from './notesUtils';
 import { PropertyField } from './PropertyField';
+import { DocumentField } from './DocumentField';
+import { GeometryListSection } from './GeometryListSection';
 import { SHAPE_DEFAULT_FIELDS, type EnumFieldOption } from './inspectorFieldConfig';
 import { isDoorGizmoType } from '../utils/gizmoCapabilities';
 import { inspectorStyles } from './inspectorStyles';
@@ -17,73 +19,6 @@ const UI_CONFIG: Record<string, { hiddenFields: string[] }> = {
   'CAD::Project': { hiddenFields: ['version'] },
   'CAD::SheetConfiguration': { hiddenFields: ['version'] }
 };
-
-function DocumentField(props: {
-  keyName: string;
-  doc: () => any;
-  builder: () => any;
-}) {
-  const val = () => props.doc()?.[props.keyName];
-  const isNum = () => typeof val() === 'number';
-  const isBool = () => typeof val() === 'boolean';
-  let inputRef!: HTMLInputElement;
-
-  createTrackedEffect(() => {
-    const v = val();
-    if (inputRef && document.activeElement !== inputRef) {
-      inputRef.value = v ?? '';
-    }
-  });
-
-  return (
-    <>
-      <label style={inspectorStyles.label}>{props.keyName}</label>
-      {isBool() ? (
-        <input 
-          type="checkbox" 
-          checked={Boolean(val())} 
-          onChange={(e) => props.builder().mutateDocument((d: any) => { d[props.keyName] = e.currentTarget.checked; })}
-          style={{ "margin-bottom": '12px' }}
-        />
-      ) : (
-        <input 
-          ref={inputRef}
-          type="text"
-          inputmode={isNum() ? 'decimal' : undefined}
-          onInput={(e) => {
-            const raw = e.currentTarget.value;
-            if (isNum()) {
-              if (raw === '' || raw === '-' || raw.endsWith('.') || raw === '.') {
-                return;
-              }
-              const parsed = parseFloat(raw);
-              if (!isNaN(parsed)) {
-                props.builder().mutateDocument((d: any) => { d[props.keyName] = parsed; });
-              }
-            } else {
-              props.builder().mutateDocument((d: any) => { d[props.keyName] = raw; });
-            }
-          }}
-          onChange={(e) => {
-            if (isNum()) {
-              const parsed = parseFloat(e.currentTarget.value);
-              const finalVal = isNaN(parsed) ? 0 : parsed;
-              e.currentTarget.value = String(finalVal);
-              props.builder().mutateDocument((d: any) => { d[props.keyName] = finalVal; });
-            }
-          }}
-          onBlur={() => {
-            if (inputRef) {
-              const v = val();
-              inputRef.value = v !== undefined && v !== null ? String(v) : '';
-            }
-          }}
-          style={{ ...inspectorStyles.input, "margin-bottom": '12px' }}
-        />
-      )}
-    </>
-  );
-}
 
 export function DacInspector() {
   const { selectedShape, updateShape, activeSheetId, doc, selectShape, builder, solverWarnings, selectionIds, nestedDocs } = useDac();
@@ -158,25 +93,10 @@ export function DacInspector() {
                   </div>
                 </Show>
 
-                <Show when={doc()?.geometry && doc().geometry.length > 0}>
-                  <p style={inspectorStyles.sectionTitle}>Geometries</p>
-                  <div style={{ display: 'flex', "flex-direction": 'column', gap: '8px', "margin-bottom": '16px' }}>
-                    <For each={doc()?.geometry || []}>
-                      {(geom: any, index) => {
-                        const id = geom.componentId || `shape_${index()}`;
-                        return (
-                          <div 
-                            onClick={() => selectShape(id)}
-                            style={inspectorStyles.cardItem}
-                          >
-                            <div style={{ "font-size": '11px', "font-weight": '600', color: 'var(--app-text, inherit)' }}>{geom.type}</div>
-                            <div style={{ "font-size": '10px', color: 'var(--app-text-muted, #94a3b8)' }}>{id}</div>
-                          </div>
-                        );
-                      }}
-                    </For>
-                  </div>
-                </Show>
+                <GeometryListSection
+                  doc={doc}
+                  selectShape={selectShape}
+                />
               </div>
             </div>
           }>
@@ -197,6 +117,12 @@ export function DacInspector() {
             const s = shape();
             if (!s) return [];
             const rawKeys = Object.keys(s);
+            const isGeometry = s.type !== 'CAD::Viewport' && s.type !== 'CAD::TitleBlock';
+            if (isGeometry) {
+              const existingIdx = rawKeys.indexOf('visible');
+              if (existingIdx !== -1) rawKeys.splice(existingIdx, 1);
+              rawKeys.unshift('visible');
+            }
             const t = s.type ? String(s.type.split('::').pop() || '') : '';
             const defaultsForType = SHAPE_DEFAULT_FIELDS[t];
             if (defaultsForType) {

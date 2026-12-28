@@ -1,5 +1,6 @@
 import { For, Show, createTrackedEffect } from 'solid-js';
 import { inspectorStyles } from './inspectorStyles';
+import { ToggleSwitch } from './ToggleSwitch';
 
 function ParameterFieldRow(props: {
   paramKey: string;
@@ -23,61 +24,77 @@ function ParameterFieldRow(props: {
 
   return (
     <div style={{ 'margin-bottom': '12px' }}>
-      <label style={inspectorStyles.label}>{label()}</label>
       {options() && options().length > 0 ? (
-        <select
-          value={String(props.value() ?? '')}
-          onChange={(e) => props.onUpdate(e.currentTarget.value)}
-          style={inspectorStyles.input}
-        >
-          <For each={options()}>
-            {(opt: any) => (
-              <option value={opt.value}>{opt.label || opt.value}</option>
-            )}
-          </For>
-        </select>
+        <>
+          <label style={inspectorStyles.label}>{label()}</label>
+          <select
+            value={String(props.value() ?? '')}
+            onChange={(e) => props.onUpdate(e.currentTarget.value)}
+            style={inspectorStyles.input}
+          >
+            <For each={options()}>
+              {(opt: any) => (
+                <option value={opt.value}>{opt.label || opt.value}</option>
+              )}
+            </For>
+          </select>
+        </>
       ) : isBool() ? (
-        <input
-          type="checkbox"
-          checked={Boolean(props.value())}
-          onChange={(e) => props.onUpdate(e.currentTarget.checked)}
-        />
+        <div
+          style={{
+            display: 'flex',
+            'align-items': 'center',
+            'justify-content': 'space-between',
+            gap: '8px',
+          }}
+        >
+          <label style={{ ...inspectorStyles.label, 'margin-bottom': '0' }}>{label()}</label>
+          <ToggleSwitch
+            checked={() => Boolean(props.value())}
+            onChange={(next) => props.onUpdate(next)}
+            label={label()}
+            dataKey={props.paramKey}
+          />
+        </div>
       ) : (
-        <input
-          ref={inputRef}
-          type="text"
-          inputmode={isNum() ? 'decimal' : undefined}
-          onInput={(e) => {
-            const raw = e.currentTarget.value;
-            if (isNum() && !raw.includes('{parameters.')) {
-              if (raw === '' || raw === '-' || raw === '.' || raw.endsWith('.')) {
-                return;
+        <>
+          <label style={inspectorStyles.label}>{label()}</label>
+          <input
+            ref={inputRef}
+            type="text"
+            inputmode={isNum() ? 'decimal' : undefined}
+            onInput={(e) => {
+              const raw = e.currentTarget.value;
+              if (isNum() && !raw.includes('{parameters.')) {
+                if (raw === '' || raw === '-' || raw === '.' || raw.endsWith('.')) {
+                  return;
+                }
+                const parsed = parseFloat(raw);
+                if (!isNaN(parsed)) {
+                  props.onUpdate(parsed);
+                }
+              } else {
+                props.onUpdate(raw);
               }
-              const parsed = parseFloat(raw);
-              if (!isNaN(parsed)) {
-                props.onUpdate(parsed);
+            }}
+            onChange={(e) => {
+              if (isNum() && !e.currentTarget.value.includes('{parameters.')) {
+                const parsed = parseFloat(e.currentTarget.value);
+                const fallback = props.param()?.default ?? 0;
+                const finalVal = isNaN(parsed) ? fallback : parsed;
+                e.currentTarget.value = String(finalVal);
+                props.onUpdate(finalVal);
               }
-            } else {
-              props.onUpdate(raw);
-            }
-          }}
-          onChange={(e) => {
-            if (isNum() && !e.currentTarget.value.includes('{parameters.')) {
-              const parsed = parseFloat(e.currentTarget.value);
-              const fallback = props.param()?.default ?? 0;
-              const finalVal = isNaN(parsed) ? fallback : parsed;
-              e.currentTarget.value = String(finalVal);
-              props.onUpdate(finalVal);
-            }
-          }}
-          onBlur={() => {
-            if (inputRef) {
-              const v = props.value();
-              inputRef.value = v !== undefined && v !== null ? String(v) : '';
-            }
-          }}
-          style={inspectorStyles.input}
-        />
+            }}
+            onBlur={() => {
+              if (inputRef) {
+                const v = props.value();
+                inputRef.value = v !== undefined && v !== null ? String(v) : '';
+              }
+            }}
+            style={inspectorStyles.input}
+          />
+        </>
       )}
     </div>
   );

@@ -3,6 +3,19 @@ export interface EnumFieldOption {
   label: string;
 }
 
+export const BOOLEAN_FIELD_DEFAULTS: Record<string, boolean> = {
+  visible: true,
+  closed: false,
+  showThreshold: false,
+  lockAspectRatio: false,
+  includeEnd: false,
+  rotateItems: true,
+  hideTitle: false,
+  hideScale: false,
+  hideDetailNumber: false,
+  printBorder: false,
+};
+
 export const SHAPE_DEFAULT_FIELDS: Record<string, string[]> = {
   Dimension: [
     'x1', 'y1', 'x2', 'y2', 'offset', 'prefix', 'suffix',
@@ -21,6 +34,8 @@ export const SHAPE_DEFAULT_FIELDS: Record<string, string[]> = {
     'showThreshold', 'tag', 'constructId', 'color', 'strokeWidth',
   ],
   Arc: ['cx', 'cy', 'r', 'startAngle', 'endAngle', 'sweepDirection', 'color', 'strokeWidth', 'strokeDasharray'],
+  Image: ['x', 'y', 'width', 'height', 'href', 'lockAspectRatio', 'rotation'],
+  PolarArray: ['cx', 'cy', 'count', 'startAngle', 'sweepAngle', 'includeEnd', 'rotateItems'],
 };
 
 export const WALL_JUSTIFICATION_OPTIONS: EnumFieldOption[] = [

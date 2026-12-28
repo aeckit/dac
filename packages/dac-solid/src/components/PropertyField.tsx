@@ -1,8 +1,9 @@
 import { createTrackedEffect, For } from 'solid-js';
-import { evaluateExpression, hasExpressionToken } from '@aeckit/dac-json-solver';
+import { evaluateExpression, hasExpressionToken, isShapeVisible } from '@aeckit/dac-json-solver';
 import { inspectorStyles } from './inspectorStyles';
 import { PointsField } from './PointsField';
-import { ENUM_FIELD_OPTIONS, type EnumFieldOption } from './inspectorFieldConfig';
+import { ToggleSwitch } from './ToggleSwitch';
+import { BOOLEAN_FIELD_DEFAULTS, ENUM_FIELD_OPTIONS, type EnumFieldOption } from './inspectorFieldConfig';
 
 export function PropertyField(props: {
   keyName: string;
@@ -17,8 +18,23 @@ export function PropertyField(props: {
   const isPointsKey = props.keyName === 'points';
   const val = () => props.shape()?.[props.keyName];
   const isNum = () => typeof val() === 'number';
-  const isBool = () => typeof val() === 'boolean';
   const isExpr = () => hasExpressionToken(val());
+  const isKnownBoolField = () => Object.prototype.hasOwnProperty.call(BOOLEAN_FIELD_DEFAULTS, props.keyName);
+  const isBool = () => !isExpr() && (typeof val() === 'boolean' || isKnownBoolField());
+  const boolVal = () => {
+    const v = val();
+    if (v === undefined || v === null || v === '') {
+      return BOOLEAN_FIELD_DEFAULTS[props.keyName] ?? false;
+    }
+    if (props.keyName === 'visible') {
+      return isShapeVisible({ visible: v }, props.resolvedParams?.() || {});
+    }
+    if (typeof v === 'string') {
+      const normalized = v.trim().toLowerCase();
+      if (normalized === 'false' || normalized === '0') return false;
+    }
+    return Boolean(v);
+  };
   const resolvedVal = () => {
     if (!isExpr()) return undefined;
     try {
@@ -39,15 +55,28 @@ export function PropertyField(props: {
 
   return (
     <>
-      {!isPointsKey && <label style={inspectorStyles.label}>{props.keyName}</label>}
       {isBool() ? (
-        <input 
-          type="checkbox" 
-          checked={Boolean(val())} 
-          onChange={(e) => props.updateShape(props.currentId, { [props.keyName]: e.currentTarget.checked })}
-          style={{ "margin-bottom": '12px' }}
-        />
-      ) : enumConfig() ? (
+        <div
+          style={{
+            display: 'flex',
+            "align-items": 'center',
+            "justify-content": 'space-between',
+            gap: '8px',
+            "margin-bottom": '12px',
+          }}
+        >
+          <label style={{ ...inspectorStyles.label, "margin-bottom": '0' }}>{props.keyName}</label>
+          <ToggleSwitch
+            checked={boolVal}
+            onChange={(next) => props.updateShape(props.currentId, { [props.keyName]: next })}
+            label={props.keyName}
+            dataKey={props.keyName}
+          />
+        </div>
+      ) : (
+        <>
+          {!isPointsKey && <label style={inspectorStyles.label}>{props.keyName}</label>}
+          {enumConfig() ? (
         <select
           data-property-select={props.keyName}
           value={val() ?? enumConfig()!.defaultValue}
@@ -142,6 +171,8 @@ export function PropertyField(props: {
               </span>
             </div>
           )}
+        </>
+      )}
         </>
       )}
     </>

@@ -10,4 +10,5 @@ export { DacPlaybackControls, type DacPlaybackControlsProps } from './components
 export { SelectionGizmo, type SelectionGizmoProps } from './components/SelectionGizmo';
 export { PolylineGrips, type PolylineGripsProps } from './components/PolylineGrips';
 export { PointsField, type PointsFieldProps } from './components/PointsField';
+export { ToggleSwitch, type ToggleSwitchProps } from './components/ToggleSwitch';
 export { useDac } from './hooks/useDac';
