@@ -1,5 +1,16 @@
 import { useContext } from 'solid-js';
 import { DacContext } from '../context/DacContext';
+import {
+  downloadDocument,
+  exportDocumentToBlob,
+  type ExportDocumentOptions,
+  type ExportedDocumentResult,
+} from '../utils/export';
+
+export interface UseDacExportOptions extends ExportDocumentOptions {
+  /** When true, exports the playback-sliced `effectiveDoc()` instead of the full `doc()`. Defaults to `false`. */
+  useEffectiveDoc?: boolean;
+}
 
 export function useDac() {
   const context = useContext(DacContext);
@@ -134,6 +145,31 @@ export function useDac() {
     }
   };
 
+  const resolveExportArgs = (options: UseDacExportOptions = {}) => {
+    const { useEffectiveDoc = false, ...rest } = options;
+    const targetDoc = useEffectiveDoc ? effectiveDoc() : doc();
+    const resolvedOptions: ExportDocumentOptions = {
+      ...rest,
+      nestedDocs: rest.nestedDocs ?? nestedDocs(),
+      activeSheetId: rest.activeSheetId !== undefined ? rest.activeSheetId : activeSheetId(),
+      theme: rest.theme ?? canvasTheme(),
+    };
+    return { targetDoc, resolvedOptions };
+  };
+
+  const exportImage = (options: UseDacExportOptions = {}): Promise<ExportedDocumentResult> => {
+    const { targetDoc, resolvedOptions } = resolveExportArgs(options);
+    return exportDocumentToBlob(targetDoc, resolvedOptions);
+  };
+
+  const downloadExport = (
+    filename?: string,
+    options: UseDacExportOptions = {}
+  ): Promise<ExportedDocumentResult> => {
+    const { targetDoc, resolvedOptions } = resolveExportArgs(options);
+    return downloadDocument(targetDoc, filename, resolvedOptions);
+  };
+
   return {
     doc,
     effectiveDoc,
@@ -174,7 +210,9 @@ export function useDac() {
     resetPlayback,
     stepForward,
     stepBackward,
-    seekPlayback
+    seekPlayback,
+    exportImage,
+    downloadExport
   };
 }
 

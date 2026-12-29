@@ -11,4 +11,19 @@ export { SelectionGizmo, type SelectionGizmoProps } from './components/Selection
 export { PolylineGrips, type PolylineGripsProps } from './components/PolylineGrips';
 export { PointsField, type PointsFieldProps } from './components/PointsField';
 export { ToggleSwitch, type ToggleSwitchProps } from './components/ToggleSwitch';
-export { useDac } from './hooks/useDac';
+export { useDac, type UseDacExportOptions } from './hooks/useDac';
+export {
+  rasterizeSvgToBlob,
+  exportDocumentToBlob,
+  downloadDocument,
+  triggerBlobDownload,
+  getExportMimeType,
+  getExportExtension,
+  normalizeExportFilename,
+  type ExportFormat,
+  type RasterFormat,
+  type RasterizeSvgOptions,
+  type RasterizedBlobResult,
+  type ExportDocumentOptions,
+  type ExportedDocumentResult,
+} from './utils/export';
