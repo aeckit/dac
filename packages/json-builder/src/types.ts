@@ -58,6 +58,8 @@ export interface ShapeOptions {
 export interface RectangleOptions extends ShapeOptions {
   width?: number;
   height?: number;
+  hatch?: string;
+  hatchScale?: number | string;
 }
 
 export interface LineOptions extends ShapeOptions {
@@ -127,6 +129,7 @@ export interface PolylineOptions extends ShapeOptions {
   rotation?: number | string;
   visible?: any;
   hatch?: string;
+  hatchScale?: number | string;
 }
 
 export interface ImageOptions extends ShapeOptions {
@@ -158,6 +161,7 @@ export interface WallOptions {
   strokeDasharray?: string;
   fill?: string;
   hatch?: string;
+  hatchScale?: number | string;
   visible?: any;
 }
 
