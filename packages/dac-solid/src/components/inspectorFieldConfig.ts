@@ -17,15 +17,17 @@ export const BOOLEAN_FIELD_DEFAULTS: Record<string, boolean> = {
 };
 
 export const SHAPE_DEFAULT_FIELDS: Record<string, string[]> = {
+  Rectangle: ['x', 'y', 'width', 'height', 'fill', 'hatch', 'hatchScale', 'color', 'strokeWidth', 'strokeDasharray', 'rotation'],
+  Polygon: ['cx', 'cy', 'r', 'sides', 'innerRadius', 'cornerRadius', 'fill', 'hatch', 'hatchScale', 'color', 'strokeWidth', 'strokeDasharray', 'rotation'],
   Dimension: [
     'x1', 'y1', 'x2', 'y2', 'offset', 'prefix', 'suffix',
     'textOverride', 'secondaryText', 'textPosition', 'fontSize', 'color',
   ],
   Leader: ['x', 'y', 'dx', 'dy', 'shoulderLength', 'text', 'fontSize', 'color'],
-  Polyline: ['points', 'closed', 'cornerRadius', 'fill', 'hatch', 'color', 'strokeWidth', 'strokeDasharray', 'rotation'],
+  Polyline: ['points', 'closed', 'cornerRadius', 'fill', 'hatch', 'hatchScale', 'color', 'strokeWidth', 'strokeDasharray', 'rotation'],
   Wall: [
     'x1', 'y1', 'x2', 'y2', 'role', 'wallType', 'thickness',
-    'justification', 'exteriorSide', 'justificationOffset', 'fill', 'hatch', 'color', 'strokeWidth',
+    'justification', 'exteriorSide', 'justificationOffset', 'fill', 'hatch', 'hatchScale', 'color', 'strokeWidth',
   ],
   Grid: ['label', 'orientation', 'position', 'start', 'end', 'bubbles', 'overhang', 'color'],
   Door: [
@@ -66,6 +68,8 @@ export const ENUM_FIELD_OPTIONS: Record<string, { defaultValue: string; allowUns
       { value: 'Concrete', label: 'Concrete' },
       { value: 'Masonry', label: 'Masonry' },
       { value: 'BattInsulation', label: 'Batt Insulation' },
+      { value: 'Earth', label: 'Earth' },
+      { value: 'Gravel', label: 'Gravel (Crushed)' },
     ],
   },
   role: {

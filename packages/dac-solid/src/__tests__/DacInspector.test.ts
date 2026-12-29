@@ -365,4 +365,57 @@ describe('@aeckit/dac-solid DacInspector component tests', () => {
     dispose();
     container.remove();
   });
+
+  it('exposes Earth hatch option and hatchScale input for Rectangle shapes in DacInspector', async () => {
+    const container = document.createElement('div');
+    document.body.appendChild(container);
+
+    let dacApi: ReturnType<typeof useDac> | null = null;
+    const doc = {
+      type: 'CAD::Detail',
+      version: '1.0',
+      scale: '1:1',
+      geometry: [
+        {
+          type: 'CAD::Shape::Rectangle',
+          componentId: 'grade_soil',
+          x: 0,
+          y: -12,
+          width: 24,
+          height: 12,
+        },
+      ],
+    };
+
+    function Harness() {
+      dacApi = useDac();
+      return createComponent(DacInspector, {});
+    }
+
+    const dispose = render(
+      () =>
+        createComponent(DacProvider, {
+          doc,
+          get children() {
+            return createComponent(Harness, {});
+          },
+        }),
+      container
+    );
+
+    dacApi!.selectShape('grade_soil');
+    await Promise.resolve();
+
+    const hatchSelect = container.querySelector('select[data-property-select="hatch"]') as HTMLSelectElement | null;
+    expect(hatchSelect).not.toBeNull();
+    const hatchOptions = Array.from(hatchSelect!.querySelectorAll('option')).map((o) => o.value);
+    expect(hatchOptions).toContain('Earth');
+    expect(hatchOptions).toContain('Gravel');
+
+    const labels = Array.from(container.querySelectorAll('label')).map((l) => l.textContent);
+    expect(labels).toContain('hatchScale');
+
+    dispose();
+    container.remove();
+  });
 });
