@@ -179,4 +179,55 @@ describe('CAD::Plan wall justification & exterior alignment', () => {
     expect(solvedSheet.viewports[0].resolvedDetailGroups.some((g) => g.componentId === 'w1')).toBe(true);
     expect(solvedSheet.viewports[0].resolvedDetailGroups.some((g) => g.componentId === 'gA')).toBe(true);
   });
+
+  it('propagates wall-level and layer-override hatchScale onto solved wall polylines', () => {
+    const doc: PlanDocument = {
+      type: 'CAD::Plan',
+      version: '1.0',
+      scale: '1/4"=1\'-0"',
+      wallTypes: {
+        composite_earth: {
+          defaultRole: 'exterior',
+          layers: [
+            { name: 'Backfill', role: 'finishExterior', thickness: 4, hatch: 'Earth', hatchScale: 2 },
+            { name: 'Core', role: 'core', thickness: 6, hatch: 'WallCut' },
+          ],
+        },
+      },
+      geometry: [
+        {
+          type: 'CAD::Plan::Wall',
+          componentId: 'w_composite',
+          wallType: 'composite_earth',
+          hatchScale: 0.75,
+          x1: 0,
+          y1: 0,
+          x2: 120,
+          y2: 0,
+        },
+        {
+          type: 'CAD::Plan::Wall',
+          componentId: 'w_single',
+          thickness: 6,
+          hatch: 'Earth',
+          hatchScale: 1.5,
+          x1: 0,
+          y1: 60,
+          x2: 120,
+          y2: 60,
+        },
+      ],
+    };
+
+    const layout = solvePlanDocument(doc);
+    const comp = layout.groups.find((g) => g.componentId === 'w_composite')!;
+    expect(comp.shapes[0].hatch).toBe('Earth');
+    expect(comp.shapes[0].hatchScale).toBeCloseTo(2);
+    expect(comp.shapes[1].hatch).toBe('WallCut');
+    expect(comp.shapes[1].hatchScale).toBeCloseTo(0.75);
+
+    const single = layout.groups.find((g) => g.componentId === 'w_single')!;
+    expect(single.shapes[0].hatch).toBe('Earth');
+    expect(single.shapes[0].hatchScale).toBeCloseTo(1.5);
+  });
 });

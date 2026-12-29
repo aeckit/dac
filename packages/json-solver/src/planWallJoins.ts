@@ -257,7 +257,8 @@ export function resolvePlanWallJoins(
           (wallA.wallType === undefined &&
             wallB.wallType === undefined &&
             wallA.fill === wallB.fill &&
-            wallA.hatch === wallB.hatch);
+            wallA.hatch === wallB.hatch &&
+            wallA.hatchScale === wallB.hatchScale);
 
         for (let k = 0; k < wallA.layers.length; k++) {
           const offA = getLayerOutgoingOffsets(wallA.layers[k], end);
@@ -320,6 +321,7 @@ export function resolvePlanWallJoins(
             ...(wall.strokeDasharray ? { strokeDasharray: wall.strokeDasharray } : {}),
             ...(layer.fill ? { fill: layer.fill } : {}),
             ...(layer.hatch ? { hatch: layer.hatch } : {}),
+            ...(layer.hatchScale !== undefined ? { hatchScale: layer.hatchScale } : {}),
           });
         } else {
           // Suppress dividing seam cap at matching T-junction: fill-only polygon + explicit perimeter edge lines
@@ -332,6 +334,7 @@ export function resolvePlanWallJoins(
             strokeWidth: 0,
             ...(layer.fill ? { fill: layer.fill } : {}),
             ...(layer.hatch ? { hatch: layer.hatch } : {}),
+            ...(layer.hatchScale !== undefined ? { hatchScale: layer.hatchScale } : {}),
           });
 
           const edges: Array<[Point2D, Point2D, string]> = [

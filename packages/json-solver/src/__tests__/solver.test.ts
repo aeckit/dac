@@ -381,6 +381,58 @@ describe('@aeckit/dac-json-solver parametric math and layout engine', () => {
     expect(shape.hatch).toBe('Concrete');
   });
 
+  it('evaluates numeric and parametric hatchScale on Rectangle, Polyline, and Polygon', () => {
+    const doc: DetailDocument = {
+      type: 'CAD::Detail',
+      version: '1.0',
+      scale: '1:1',
+      parameters: {
+        soilDensity: { type: 'number', default: 1.75 },
+      },
+      geometry: [
+        {
+          type: 'CAD::Shape::Rectangle',
+          componentId: 'earth_rect',
+          x: 0,
+          y: 0,
+          width: 12,
+          height: 8,
+          hatch: 'Earth',
+          hatchScale: '{parameters.soilDensity}',
+        },
+        {
+          type: 'CAD::Shape::Polyline',
+          componentId: 'earth_poly',
+          points: [[0, 0], [10, 0], [10, 10], [0, 10]],
+          closed: true,
+          hatch: 'Earth',
+          hatchScale: 2.5,
+        },
+        {
+          type: 'CAD::Shape::Polygon',
+          componentId: 'earth_hex',
+          cx: 5,
+          cy: 5,
+          r: 4,
+          sides: 6,
+          hatch: 'Earth',
+          hatchScale: '{parameters.soilDensity} * 2',
+        },
+      ],
+    };
+
+    const layout = solveDetailDocument(doc);
+    const rectGroup = layout.groups.find((g) => g.componentId === 'earth_rect')!;
+    const polyGroup = layout.groups.find((g) => g.componentId === 'earth_poly')!;
+    const hexGroup = layout.groups.find((g) => g.componentId === 'earth_hex')!;
+
+    expect(rectGroup.shapes[0].hatch).toBe('Earth');
+    expect(rectGroup.shapes[0].hatchScale).toBeCloseTo(1.75);
+    expect(polyGroup.shapes[0].hatchScale).toBeCloseTo(2.5);
+    expect(hexGroup.shapes[0].hatch).toBe('Earth');
+    expect(hexGroup.shapes[0].hatchScale).toBeCloseTo(3.5);
+  });
+
   it('evaluates parametric x, y, and rotation on ConstructReference without warnings while still flagging unrecognized width/height', () => {
     const constructDoc: ConstructDocument = {
       type: 'CAD::Construct',

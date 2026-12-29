@@ -41,6 +41,9 @@ export function evaluatePrimitive(
 
   // Numeric & expression fields
   if (s.strokeWidth !== undefined) result.strokeWidth = evaluateExpression(s.strokeWidth, params);
+  if (s.hatchScale !== undefined) {
+    result.hatchScale = s.hatchScale === '' ? undefined : evaluateExpression(s.hatchScale, params);
+  }
   if (s.x !== undefined) result.x = evaluateExpression(s.x, params);
   if (s.y !== undefined) result.y = evaluateExpression(s.y, params);
   if (Array.isArray(s.points)) {

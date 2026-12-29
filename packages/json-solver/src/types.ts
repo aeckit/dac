@@ -47,6 +47,7 @@ export interface SolvedPolyline {
   cornerRadius?: number;
   fill?: string;
   hatch?: string;
+  hatchScale?: number;
   color?: string;
   strokeWidth?: number | string;
   strokeDasharray?: string;
@@ -91,6 +92,7 @@ export interface BaseSolvedPrimitive {
   imgWidth?: number;
   imgHeight?: number;
   hatch?: string;
+  hatchScale?: number;
   offset?: number | string;
   href?: string;
   lockAspectRatio?: boolean;

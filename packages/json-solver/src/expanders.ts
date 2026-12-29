@@ -74,6 +74,9 @@ export function expandPolygon(
   if (shape.strokeDasharray !== undefined) polyline.strokeDasharray = evaluateStringTemplate(shape.strokeDasharray, params);
   if (shape.fill !== undefined) polyline.fill = evaluateStringTemplate(shape.fill, params);
   if (shape.hatch !== undefined) polyline.hatch = evaluateStringTemplate(shape.hatch, params);
+  if (shape.hatchScale !== undefined && shape.hatchScale !== '') {
+    polyline.hatchScale = evaluateExpression(shape.hatchScale, params);
+  }
   if (shape.cornerRadius !== undefined) polyline.cornerRadius = evaluateExpression(shape.cornerRadius, params);
 
   return polyline as GeometryPrimitive;

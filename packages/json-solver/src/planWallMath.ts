@@ -28,6 +28,7 @@ export interface ResolvedWallLayer {
   rightOffset: number;
   fill?: string;
   hatch?: string;
+  hatchScale?: number;
   strokeWidth?: number;
 }
 
@@ -62,6 +63,7 @@ export interface EvaluatedWall {
   strokeDasharray?: string;
   fill?: string;
   hatch?: string;
+  hatchScale?: number;
   visible: boolean;
   warnings: DiagnosticWarning[];
 }
@@ -302,6 +304,12 @@ export function evaluatePlanWalls(
     const rawFill = s.fill !== undefined ? evaluateStringTemplate(s.fill, params) : undefined;
     const fill = rawFill === 'auto' ? '' : rawFill;
     const hatch = s.hatch !== undefined ? evaluateStringTemplate(s.hatch, params) : undefined;
+    const resolvePositiveScale = (raw: unknown): number | undefined => {
+      if (raw === undefined || raw === null || raw === '') return undefined;
+      const val = Number(evaluateExpression(raw, params));
+      return Number.isFinite(val) && val > 0 ? val : undefined;
+    };
+    const hatchScale = resolvePositiveScale(s.hatchScale);
 
     // Resolve layers & core bounds
     let rawLayers: Array<{
@@ -310,6 +318,7 @@ export function evaluatePlanWalls(
       thickness: number;
       fill?: string;
       hatch?: string;
+      hatchScale?: number;
       strokeWidth?: number;
     }>;
 
@@ -320,6 +329,7 @@ export function evaluatePlanWalls(
         thickness: Math.max(0.01, Number(evaluateExpression(l.thickness, params)) || 0.5),
         fill: l.fill !== undefined ? evaluateStringTemplate(l.fill, params) : fill,
         hatch: l.hatch !== undefined ? evaluateStringTemplate(l.hatch, params) : hatch,
+        hatchScale: l.hatchScale !== undefined ? resolvePositiveScale(l.hatchScale) : hatchScale,
         strokeWidth: l.strokeWidth !== undefined ? Number(evaluateExpression(l.strokeWidth, params)) : undefined,
       }));
     } else {
@@ -327,7 +337,7 @@ export function evaluatePlanWalls(
         s.thickness !== undefined
           ? Math.max(0.01, Number(evaluateExpression(s.thickness, params)) || defaultThickness)
           : defaultThickness;
-      rawLayers = [{ name: 'Wall', role: 'core', thickness: t, fill, hatch, strokeWidth }];
+      rawLayers = [{ name: 'Wall', role: 'core', thickness: t, fill, hatch, hatchScale, strokeWidth }];
     }
 
     let cursor = 0;
@@ -415,6 +425,7 @@ export function evaluatePlanWalls(
       strokeDasharray,
       fill,
       hatch,
+      hatchScale,
       visible: item.visible,
       warnings: item.warnings,
     };
@@ -443,6 +454,7 @@ export function expandWallToPolylines(wall: EvaluatedWall): SolvedPrimitive[] {
       ...(wall.strokeDasharray ? { strokeDasharray: wall.strokeDasharray } : {}),
       ...(layer.fill ? { fill: layer.fill } : {}),
       ...(layer.hatch ? { hatch: layer.hatch } : {}),
+      ...(layer.hatchScale !== undefined ? { hatchScale: layer.hatchScale } : {}),
       ...(wall.visible === false ? { visible: false } : {}),
     };
     return poly;
