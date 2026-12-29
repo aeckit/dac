@@ -56,6 +56,7 @@ export const WallSchema = BaseShapeSchema.extend({
   justificationOffset: NumOrExprSchema.optional(),
   fill: z.string().optional(),
   hatch: z.string().optional(),
+  hatchScale: NumOrExprSchema.optional(),
 }).strict();
 export type WallPrimitive = z.infer<typeof WallSchema>;
 

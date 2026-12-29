@@ -102,6 +102,38 @@ describe('CAD::Plan, Grid, and Wall schemas', () => {
     expect(parsed.scale).toBe('1/4"=1\'-0"');
   });
 
+  it('validates numeric and expression hatchScale on Wall and WallLayer', () => {
+    const doc = validatePlanDocument({
+      type: 'CAD::Plan',
+      version: '1.0',
+      wallTypes: {
+        foundation: {
+          defaultRole: 'exterior',
+          layers: [
+            { name: 'Earth Backfill', role: 'finishExterior', thickness: 4, hatch: 'Earth', hatchScale: 1.5 },
+            { name: 'Concrete', role: 'core', thickness: 8, hatch: 'Concrete', hatchScale: '{parameters.scale}' },
+          ],
+        },
+      },
+      geometry: [
+        {
+          type: 'CAD::Plan::Wall',
+          componentId: 'w_earth',
+          x1: 0,
+          y1: 0,
+          x2: 120,
+          y2: 0,
+          hatch: 'Earth',
+          hatchScale: 2,
+        },
+      ],
+    });
+
+    expect(doc.wallTypes?.foundation.layers[0].hatchScale).toBe(1.5);
+    expect(doc.wallTypes?.foundation.layers[1].hatchScale).toBe('{parameters.scale}');
+    expect((doc.geometry[0] as any).hatchScale).toBe(2);
+  });
+
   it('allows inline CAD::Plan documents inside ViewportSchema.detail', () => {
     const vp = ViewportSchema.safeParse({
       detail: {

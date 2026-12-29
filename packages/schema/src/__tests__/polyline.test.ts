@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { PolylineSchema, GeometryPrimitiveSchema, validateDetailDocument } from '../index';
+import { PolylineSchema, RectangleSchema, PolygonSchema, GeometryPrimitiveSchema, validateDetailDocument } from '../index';
 
 describe('PolylineSchema validation', () => {
   it('validates a valid open polyline with numeric coordinates', () => {
@@ -160,6 +160,46 @@ describe('PolylineSchema validation', () => {
     };
     const parsed2 = PolylineSchema.parse(exprCorner);
     expect(parsed2.cornerRadius).toBe('{parameters.rebarSize.bendRadius}');
+  });
+
+  it('validates numeric and expression hatchScale on Polyline, Rectangle, and Polygon', () => {
+    const poly = PolylineSchema.parse({
+      type: 'CAD::Shape::Polyline',
+      points: [[0, 0], [10, 0], [10, 10]],
+      closed: true,
+      hatch: 'Earth',
+      hatchScale: 2,
+    });
+    expect(poly.hatch).toBe('Earth');
+    expect(poly.hatchScale).toBe(2);
+
+    const rect = RectangleSchema.parse({
+      type: 'CAD::Shape::Rectangle',
+      x: 0,
+      y: 0,
+      width: 12,
+      height: 6,
+      hatch: 'Earth',
+      hatchScale: '{parameters.earthScale}',
+    });
+    expect(rect.hatchScale).toBe('{parameters.earthScale}');
+
+    const polygon = PolygonSchema.parse({
+      type: 'CAD::Shape::Polygon',
+      r: 5,
+      sides: 6,
+      hatch: 'Earth',
+      hatchScale: 0.5,
+    });
+    expect(polygon.hatchScale).toBe(0.5);
+
+    expect(() =>
+      RectangleSchema.parse({
+        type: 'CAD::Shape::Rectangle',
+        hatch: 'Earth',
+        hatchScale: true as any,
+      })
+    ).toThrow();
   });
 
   it('rejects invalid cornerRadius types', () => {

@@ -24,6 +24,7 @@ export const RectangleSchema = BaseShapeSchema.extend({
   height: z.number().default(10),
   fill: z.string().optional(),
   hatch: z.string().optional(),
+  hatchScale: NumOrExprSchema.optional(),
 }).strict();
 
 export const LineSchema = BaseShapeSchema.extend({
@@ -65,6 +66,7 @@ export const PolygonSchema = BaseShapeSchema.extend({
   innerRadius: NumOrExprSchema.optional(),
   fill: z.string().optional(),
   hatch: z.string().optional(),
+  hatchScale: NumOrExprSchema.optional(),
   cornerRadius: NumOrExprSchema.optional(),
 }).strict();
 
@@ -150,6 +152,7 @@ export const PolylineSchema = BaseShapeSchema.extend({
   cornerRadius: NumOrExprSchema.optional(),
   fill: z.string().optional(),
   hatch: z.string().optional(),
+  hatchScale: NumOrExprSchema.optional(),
 }).strict();
 
 export const ConstructReferenceSchema = BaseShapeSchema.extend({

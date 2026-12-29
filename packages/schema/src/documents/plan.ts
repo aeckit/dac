@@ -33,6 +33,7 @@ export const WallLayerSchema = z.object({
   thickness: NumOrExprSchema,
   fill: z.string().optional(),
   hatch: z.string().optional(),
+  hatchScale: NumOrExprSchema.optional(),
   strokeWidth: NumOrExprSchema.optional(),
 }).strict();
 export type WallLayer = z.infer<typeof WallLayerSchema>;
