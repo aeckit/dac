@@ -1,5 +1,16 @@
 # @aeckit/dac-solid
 
+## 1.4.0
+
+### Minor Changes
+
+- c9cb0f1: Add browser SVG, PNG, and JPEG export utilities (`exportDocumentToBlob`, `rasterizeSvgToBlob`, `downloadDocument`, `triggerBlobDownload`) and expose `exportImage` and `downloadExport` from `useDac()`. Exports default to clean, auto-fitted output without grid, origin axes, or hidden geometry.
+
+### Patch Changes
+
+- Updated dependencies [33b0044]
+  - @aeckit/dac-renderer-svg@0.8.1
+
 ## 1.3.0
 
 ### Minor Changes

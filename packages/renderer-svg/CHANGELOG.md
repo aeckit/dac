@@ -1,5 +1,11 @@
 # @aeckit/dac-renderer-svg
 
+## 0.8.1
+
+### Patch Changes
+
+- 33b0044: Preserve CAD stroke widths on hover and selection highlights by highlighting via `stroke` and `color` only (removing `vector-effect: non-scaling-stroke` and fixed `stroke-width` overrides) and excluding `stroke="none"` elements.
+
 ## 0.8.0
 
 ### Minor Changes
