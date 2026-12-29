@@ -8,7 +8,8 @@ import { drawArc } from './arc';
 export type ShapeDrawer = (
   shape: SolvedPrimitive,
   scale: number,
-  canvasHeight?: number
+  canvasHeight?: number,
+  hatchScope?: string
 ) => string;
 
 // SVG Line Drawer (Cartesian +Y = UP)
@@ -45,7 +46,12 @@ export function drawCircle(shape: SolvedPrimitive, scale: number, canvasHeight =
 }
 
 // SVG Polyline / Polygon Drawer (Cartesian +Y = UP)
-export function drawPolyline(shape: SolvedPrimitive, scale: number, canvasHeight = 18): string {
+export function drawPolyline(
+  shape: SolvedPrimitive,
+  scale: number,
+  canvasHeight = 18,
+  hatchScope?: string
+): string {
   const points = (shape.points || []) as [number, number][];
   const strokeColor = shape.color || 'var(--cad-stroke)';
   const strokeWidth = resolveStrokeWidth(shape.strokeWidth, scale, 2);
@@ -53,7 +59,13 @@ export function drawPolyline(shape: SolvedPrimitive, scale: number, canvasHeight
   const isClosed = Boolean(shape.closed);
   const cornerRadius = Number(shape.cornerRadius || 0);
 
-  const { baseFill, hatchPatternId } = resolveClosedFillAndHatch(shape.fill, shape.hatch, isClosed);
+  const { baseFill, hatchPatternId } = resolveClosedFillAndHatch(
+    shape.fill,
+    shape.hatch,
+    isClosed,
+    shape.hatchScale,
+    hatchScope
+  );
   const fillStr = hatchPatternId && baseFill === 'none'
     ? `fill="url(#${hatchPatternId})"`
     : `fill="${baseFill}"`;
@@ -98,7 +110,12 @@ export function drawPolyline(shape: SolvedPrimitive, scale: number, canvasHeight
 }
 
 // SVG Rectangle and Hatching Drawer (Cartesian +Y = UP)
-export function drawRectangle(shape: SolvedPrimitive, scale: number, canvasHeight = 18): string {
+export function drawRectangle(
+  shape: SolvedPrimitive,
+  scale: number,
+  canvasHeight = 18,
+  hatchScope?: string
+): string {
   const x = Number(shape.x ?? 0);
   const rawY = Number(shape.y ?? 0);
   const w = Number(shape.width ?? 0);
@@ -116,7 +133,13 @@ export function drawRectangle(shape: SolvedPrimitive, scale: number, canvasHeigh
       <line x1="${x + w}" y1="${canvasHeight - rawY}" x2="${x}" y2="${canvasHeight - (rawY + h)}" class="cad-hatch" stroke-width="${(1.5 / 72) / scale}" />
     `;
   } else {
-    const { baseFill, hatchPatternId } = resolveClosedFillAndHatch(shape.fill, hatch, true);
+    const { baseFill, hatchPatternId } = resolveClosedFillAndHatch(
+      shape.fill,
+      hatch,
+      true,
+      shape.hatchScale,
+      hatchScope
+    );
     if (hatchPatternId && baseFill === 'none') {
       fillStr = `fill="url(#${hatchPatternId})"`;
     } else if (baseFill !== 'none') {

@@ -3,6 +3,7 @@ import { solveDocumentGeometry, resolveScaleMultiplier } from '@aeckit/dac-json-
 import { computeBoundingBox } from './bounds';
 import { renderSolvedGroups } from './renderer';
 import { getDefs } from './defs';
+import { collectHatchVariants } from './hatches';
 import { getStyles } from './styles';
 import { CadTheme, BlueprintTheme, PaperTheme } from './theme';
 
@@ -38,6 +39,7 @@ export function renderThumbnailSvg(
   // Solve geometry with Cartesian Y=0 at origin
   const groups = solveDocumentGeometry(doc as any, scale, {}, 0, constructResolver);
   const geometries = renderSolvedGroups(groups, scale, 0, false, false);
+  const extraHatches = collectHatchVariants(groups, scale);
   const bounds = computeBoundingBox(groups, { includeHidden: false });
 
   const padding = Math.max(bounds.width, bounds.height) * paddingRatio + 1;
@@ -49,7 +51,7 @@ export function renderThumbnailSvg(
 
   return `
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="${vbX} ${vbY} ${vbW} ${vbH}" class="w-full h-full pointer-events-none select-none">
-  ${getDefs(scale)}
+  ${getDefs(scale, extraHatches)}
   ${geometries}
   ${getStyles(resolvedTheme)}
 </svg>

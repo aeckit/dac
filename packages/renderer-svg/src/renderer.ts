@@ -2,6 +2,7 @@ import type { SolvedGroup, SolvedDetailLayout, SolvedPlanLayout, SolvedSheetLayo
 import { computeBoundingBox, solveDetailDocument, solvePlanDocument, solveSheetDocument } from '@aeckit/dac-json-solver';
 import { L1_REGISTRY } from './drawers';
 import { getDefs } from './defs';
+import { collectHatchVariants, type HatchPatternVariant } from './hatches';
 import { getStyles } from './styles';
 
 /**
@@ -16,7 +17,8 @@ export function renderSolvedGroups(
   scale: number,
   canvasHeight = 18,
   isInteractive = true,
-  showHidden = isInteractive
+  showHidden = isInteractive,
+  hatchScope?: string
 ): string {
   const renderedGroups: string[] = [];
   const safeScale = scale > 0 ? scale : 1;
@@ -36,7 +38,7 @@ export function renderSolvedGroups(
       if (!drawer) continue;
 
       try {
-        const svg = drawer(shape, scale, canvasHeight);
+        const svg = drawer(shape, scale, canvasHeight, hatchScope);
         if (!isGroupHidden && shape.visible === false) {
           svgNodes.push(
             `<g class="cad-hidden-geometry" data-visible="false" style="--cad-hidden-dash: ${hiddenDash};">\n${svg}\n</g>`
@@ -132,6 +134,7 @@ export function renderSolvedDetail(
   const paddingRatio = options.paddingRatio ?? 0.15;
 
   const geometries = renderSolvedGroups(groups, scaleMultiplier, canvasHeight, isInteractive, showHidden);
+  const extraHatches = collectHatchVariants(groups, scaleMultiplier);
 
   let vbX = 0;
   let vbY = 0;
@@ -168,7 +171,7 @@ export function renderSolvedDetail(
 
   return `
     <svg xmlns="http://www.w3.org/2000/svg" viewBox="${vbX} ${vbY} ${vbW} ${vbH}" width="100%" height="100%" style="overflow: visible;">
-      ${getDefs(scaleMultiplier)}
+      ${getDefs(scaleMultiplier, extraHatches)}
       ${grid.defs}
       <rect x="${bgX}" y="${bgY}" width="${bgW}" height="${bgH}" class="blueprint-bg" />
       ${grid.rect}
@@ -196,6 +199,7 @@ export function renderSolvedPlan(
   const showHidden = options.showHidden ?? isInteractive;
 
   const geometries = renderSolvedGroups(groups, scaleMultiplier, 0, isInteractive, showHidden);
+  const extraHatches = collectHatchVariants(groups, scaleMultiplier);
   const effectiveBounds = showHidden ? bounds : computeBoundingBox(groups, { includeHidden: false });
 
   const paperPad = 1.0;
@@ -214,7 +218,7 @@ export function renderSolvedPlan(
 
   return `
     <svg xmlns="http://www.w3.org/2000/svg" viewBox="${vbX} ${vbY} ${vbW} ${vbH}" width="100%" height="100%" style="overflow: visible;">
-      ${getDefs(scaleMultiplier)}
+      ${getDefs(scaleMultiplier, extraHatches)}
       ${grid.defs}
       <rect x="${vbX - bgPad}" y="${vbY - bgPad}" width="${vbW + bgPad * 2}" height="${vbH + bgPad * 2}" class="blueprint-bg" />
       ${grid.rect}
@@ -233,21 +237,33 @@ export function renderSolvedPlan(
 export function renderSolvedSheet(sheetLayout: SolvedSheetLayout, isInteractive = true, theme?: CadTheme): string {
   const { paperWidth, paperHeight } = sheetLayout;
   let sheetContent = '';
+  const sheetExtraHatches: HatchPatternVariant[] = [];
 
   if (sheetLayout.titleBlockGroups) {
+    sheetExtraHatches.push(...collectHatchVariants(sheetLayout.titleBlockGroups, 1.0));
     const tbSvg = renderSolvedGroups(sheetLayout.titleBlockGroups, 1.0, paperHeight, false);
     sheetContent += `\n<!-- Title Block -->\n<g id="title-block-layer" transform="translate(${sheetLayout.titleBlockOffsetX}, ${-sheetLayout.titleBlockOffsetY})">${tbSvg}</g>`;
   }
 
   if (sheetLayout.sheetGeometryGroups) {
+    sheetExtraHatches.push(...collectHatchVariants(sheetLayout.sheetGeometryGroups, 1.0));
     const geomSvg = renderSolvedGroups(sheetLayout.sheetGeometryGroups, 1.0, paperHeight, isInteractive);
     sheetContent += `\n<!-- Sheet Geometry -->\n<g id="sheet-geometry-layer">${geomSvg}</g>`;
   }
 
   sheetContent += '\n<!-- Viewports -->\n';
-  for (const vp of sheetLayout.viewports) {
+  for (let vpIdx = 0; vpIdx < sheetLayout.viewports.length; vpIdx++) {
+    const vp = sheetLayout.viewports[vpIdx];
     const vpCanvasHeight = 18;
-    const vpSvg = renderSolvedGroups(vp.resolvedDetailGroups, vp.scaleMultiplier, vpCanvasHeight, false);
+    const vpNeedsScope = Math.abs(vp.scaleMultiplier - 1) > 1e-6;
+    const vpScope = vpNeedsScope ? `vp${vpIdx}` : undefined;
+    sheetExtraHatches.push(
+      ...collectHatchVariants(vp.resolvedDetailGroups, vp.scaleMultiplier, {
+        scope: vpScope,
+        includeDefaultScale: vpNeedsScope,
+      })
+    );
+    const vpSvg = renderSolvedGroups(vp.resolvedDetailGroups, vp.scaleMultiplier, vpCanvasHeight, false, false, vpScope);
 
     const vpSvgY = paperHeight - vp.y - (vpCanvasHeight * vp.scaleMultiplier);
     const cidAttr = ` data-component-id="${vp.viewportId}" data-component-type="CAD::Viewport"`;
@@ -329,7 +345,7 @@ export function renderSolvedSheet(sheetLayout: SolvedSheetLayout, isInteractive 
 
   return `
     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${paperWidth} ${paperHeight}" width="100%" height="100%">
-      ${getDefs()}
+      ${getDefs(1, sheetExtraHatches)}
       <rect width="${paperWidth}" height="${paperHeight}" class="blueprint-bg" />
       <g id="sheet-content">
         ${sheetContent}

@@ -7,6 +7,7 @@ import {
   solvePlanDocument,
 } from '@aeckit/dac-json-solver';
 import { getDefs } from './defs';
+import { collectHatchVariants } from './hatches';
 import { renderSheet, renderSolvedDetail, renderSolvedGroups, renderSolvedPlan } from './renderer';
 import { getStyles } from './styles';
 import { BlueprintTheme, CadTheme, PaperTheme } from './theme';
@@ -72,6 +73,7 @@ function renderCatalogThumbnail(
   const groups = solveDocumentGeometry(doc as any, scale, {}, 0, constructResolver);
   const warnings = groups.flatMap((g) => g.warnings || []);
   const geometries = renderSolvedGroups(groups, scale, 0, false, false);
+  const extraHatches = collectHatchVariants(groups, scale);
   const bounds = computeBoundingBox(groups, { includeHidden: false });
 
   const padding = Math.max(bounds.width, bounds.height) * paddingRatio + 1;
@@ -82,7 +84,7 @@ function renderCatalogThumbnail(
 
   const svg = `
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="${vbX} ${vbY} ${vbW} ${vbH}" width="100%" height="100%">
-  ${getDefs(scale)}
+  ${getDefs(scale, extraHatches)}
   <rect x="${vbX}" y="${vbY}" width="${vbW}" height="${vbH}" class="blueprint-bg" />
   ${geometries}
   ${getStyles(theme)}
