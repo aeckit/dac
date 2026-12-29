@@ -1,5 +1,11 @@
 # @aeckit/dac-schema
 
+## 0.9.0
+
+### Minor Changes
+
+- 0c300aa: Add `Earth` and `Gravel` (crushed gravel) architectural hatch patterns and per-shape `hatchScale` support across schema, solver, SVG renderer, builder types, and Solid inspector. Updates default hatch rendering to monochrome hairline lineweight (`0.35pt`, matching theme stroke color), fixes `Concrete` sand dot stroke rendering, and fixes sheet viewport hatch pattern scaling.
+
 ## 0.8.0
 
 ### Minor Changes
