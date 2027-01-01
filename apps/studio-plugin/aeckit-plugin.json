@@ -1,0 +1,41 @@
+{
+  "id": "dac",
+  "name": "Drawing-as-Code (DaC)",
+  "version": "0.1.0",
+  "description": "Interactive 2D CAD viewer, editor, and sheet composer for CAD::* JSON documents.",
+  "entry": "index.js",
+  "fileMatchers": ["**/*.json"],
+  "jsonTypeMatchers": [
+    "CAD::Detail",
+    "CAD::Construct",
+    "CAD::Plan",
+    "CAD::SheetConfiguration",
+    "CAD::TitleBlock",
+    "CAD::Project"
+  ],
+  "leftPanels": [
+    {
+      "id": "drawings",
+      "title": "Drawings",
+      "icon": "layers",
+      "kind": "custom"
+    }
+  ],
+  "settings": [
+    {
+      "name": "autoOpenInspector",
+      "label": "Auto-open inspector on drawings",
+      "type": "boolean",
+      "default": false
+    },
+    {
+      "name": "defaultInspectorTab",
+      "label": "Default inspector tab",
+      "type": "select",
+      "default": "properties",
+      "options": ["properties", "source"]
+    }
+  ],
+  "views": [],
+  "skills": []
+}

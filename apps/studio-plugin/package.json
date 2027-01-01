@@ -1,0 +1,24 @@
+{
+  "name": "@aeckit/dac-studio-plugin",
+  "private": true,
+  "version": "0.1.0",
+  "description": "aeckit/studio plugin for Drawing-as-Code (DaC) visualization, sheet composition, and drawing management.",
+  "type": "module",
+  "scripts": {
+    "build": "tsc --noEmit && vite build && cp aeckit-plugin.json dist/aeckit-plugin.json",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@aeckit/dac-json-builder": "*",
+    "@aeckit/dac-renderer-svg": "*",
+    "@aeckit/dac-schema": "*",
+    "@aeckit/dac-solid": "*",
+    "@solidjs/web": "^2.0.4",
+    "solid-js": "^2.0.4"
+  },
+  "devDependencies": {
+    "@solidjs/vite-plugin": "^3.0.1",
+    "typescript": "^5.4.0",
+    "vite": "^8.3.8"
+  }
+}
